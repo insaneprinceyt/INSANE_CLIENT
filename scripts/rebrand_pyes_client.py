@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = ROOT / 'third_party/pyes-client'
 UPSTREAM_SHA256 = '02095d719da26fa756fe4239025415c60c881d7f18831759a3af764505f7f3ee'
 UPSTREAM_BYTES = 38840795
+COMMUNITY_URL = 'https://discord.gg/kuKFvZFka'
 TEXTURES = {
     'assets/pyesclient/icon.png': 'icon.png',
     'assets/pyesclient/textures/gui/pyes_logo.png': 'logo.png',
@@ -43,7 +44,15 @@ DISPLAY = {
         b'INSANE CLIENT world GUI failed; returning to normal menu',
     b'PYES Updates': b'INSANE CLIENT Updates',
     b'PYES  /  CLIENT UPDATES': b'INSANE CLIENT  /  UPDATES',
-    b'Opening PYES Store & Community Discord...': b'Opening the upstream PYES community Discord...',
+}
+
+# Only the title screen's community button is redirected. Do not rewrite URLs
+# in other classes, embedded components or preserved upstream attribution.
+TITLE_SCREEN = 'dev/pyesclient/gui/PyesTitleScreen.class'
+COMMUNITY_DISPLAY = {
+    b'https://discord.gg/': COMMUNITY_URL.encode('ascii'),
+    b'Store': b'Discord',
+    b'Opening PYES Store & Community Discord...': b'Opening INSANE CLIENT Discord...',
 }
 
 
@@ -105,14 +114,14 @@ def display_text(old):
     return old
 
 
-def patch_class(data):
+def patch_class(data, name):
     records, strings, structural, body = parse_pool(data)
     changes = []
     for index in sorted(strings):
         record = records[index]
         require(record[0] == 1, 'String constant does not reference UTF8')
         old = record[3:]
-        new = display_text(old)
+        new = COMMUNITY_DISPLAY.get(old, display_text(old)) if name == TITLE_SCREEN else display_text(old)
         if old == new:
             continue
         require(index not in structural, 'Display string shared with a structural identifier')
@@ -137,7 +146,8 @@ def rebrand(source, destination):
     require(len(original) == UPSTREAM_BYTES and digest(original) == UPSTREAM_SHA256,
             'Input is not the verified PYES Client artifact; refusing to patch')
     require(source.resolve() != destination.resolve(), 'Never overwrite the upstream JAR')
-    report = {'upstream_sha256': UPSTREAM_SHA256, 'classes': {}, 'textures': {}, 'unchanged_nested_jars': {}}
+    report = {'upstream_sha256': UPSTREAM_SHA256, 'branding_revision': 2,
+              'community_url': COMMUNITY_URL, 'classes': {}, 'textures': {}, 'unchanged_nested_jars': {}}
     with zipfile.ZipFile(source) as archive:
         require(archive.testzip() is None, 'Corrupt input archive')
         names = archive.namelist()
@@ -165,10 +175,15 @@ def rebrand(source, destination):
         files['assets/pyesclient/lang/en_us.json'] = json_bytes(translation)
         for name, data in list(files.items()):
             if name.endswith('.class') and name.startswith('dev/pyesclient/'):
-                patched, changes = patch_class(data)
+                patched, changes = patch_class(data, name)
                 if changes:
                     files[name] = patched
                     report['classes'][name] = changes
+        community_changes = {change['before']: change['after']
+                             for change in report['classes'].get(TITLE_SCREEN, [])}
+        for before, after in COMMUNITY_DISPLAY.items():
+            require(community_changes.get(before.decode('ascii')) == after.decode('ascii'),
+                    'Expected community button constant was not patched: ' + before.decode('ascii'))
         for name, replacement in TEXTURES.items():
             data = (SUPPORT / 'branding' / replacement).read_bytes()
             require(png_dimensions(data) == png_dimensions(files[name]), 'Texture canvas changed: ' + name)

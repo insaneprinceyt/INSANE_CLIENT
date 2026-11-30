@@ -1,0 +1,60 @@
+{
+  "checked_at_utc": "2026-11-30T10:17:03.605608+00:00",
+  "status": "source_and_client_artifact_verified_apk_not_built",
+  "community_url": "https://discord.gg/kuKFvZFka",
+  "client": {
+    "version": "1.1.2",
+    "branding_revision": 2,
+    "sha256": "171ff34b58cc81c13d334ff4204c5f8472cb895af53397e3811b605feea08549",
+    "size": 36634427,
+    "minecraft": "1.21.11"
+  },
+  "checks": {
+    "rebuild_from_pinned_original_matches_bundled_artifact": "PASS",
+    "native_XML_invite_and_existing_action_wiring": "PASS",
+    "client_installer": {
+      "result": "PASS",
+      "scenarios": 17,
+      "checks": 81,
+      "real_client_and_pinned_api_tested": true
+    },
+    "world_host_regressions": {
+      "result": "PASS",
+      "scenarios": 11,
+      "checks": 94
+    },
+    "independent_diff_review": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "compatibility_evidence": {
+    "world_host_catalog_checked_at": "2026-11-29T13:51:07.110965+00:00",
+    "world_host_supported_game_versions": [
+      "1.19.2",
+      "1.19.4",
+      "1.20",
+      "1.20.1",
+      "1.20.3",
+      "1.20.4",
+      "1.20.5",
+      "1.20.6",
+      "1.21",
+      "1.21.1",
+      "1.21.2",
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "23w13a_or_b"
+    ],
+    "world_host_supports_1_21_11": false,
+    "publisher_latest_checked_at": "2026-11-29T13:52:17.140885+00:00",
+    "publisher_latest_client_version": "1.1.3",
+    "publisher_latest_minecraft": "1.21.11",
+    "publisher_manifest_signature_verified": true
+  },
+  "remaining": {
+    "all_minecraft_versions": "Needs compatible source ports or actual builds; not enabled by editing constraints.",
+    "android_build": "Not run; no Android SDK in restored workspace.",
+    "apk_signing": "Original signing key unavailable in restored workspace; do not publish a replacement signed with a new key.",
+    "android_browser_and_gameplay": "Not tested on device."
+  }
+}

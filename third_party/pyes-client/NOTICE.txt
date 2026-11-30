@@ -11,6 +11,8 @@ The filename says 1.1.1; the embedded manifest declares 1.1.2.
 
 Changes: client title/branding strings, six logo/banner PNG resources, the
 launcher-facing mod name/description, and client key-category translations.
+Branding revision 2 changes the title-screen Store button to Discord and points
+it to the INSANE CLIENT community: https://discord.gg/kuKFvZFka
 The upstream update channel is disabled so it cannot replace this fork.
 Core update-entrypoint controls/dashboard registration remain intact.
 

@@ -32,8 +32,8 @@ public final class InsaneClientInstaller {
     public static final String CLIENT_VERSION = "1.1.2";
     public static final String CLIENT_ASSET = "client/insane-client-1.1.2.jar";
     // Deterministic branded artifact; provenance and license live in third_party/pyes-client.
-    public static final String CLIENT_SHA256 = "74b4d2d4543b9ed522d4c2d9ba87baa028cd9be60ad4c71895c3dcf7eb6aa70f";
-    public static final long CLIENT_SIZE = 36634366;
+    public static final String CLIENT_SHA256 = "171ff34b58cc81c13d334ff4204c5f8472cb895af53397e3811b605feea08549";
+    public static final long CLIENT_SIZE = 36634427;
     public static final String FABRIC_API_VERSION = "0.141.6+1.21.11";
     public static final String FABRIC_API_URL = "https://cdn.modrinth.com/data/P7dR8mSH/versions/6qAuTtLR/fabric-api-0.141.6%2B1.21.11.jar";
     public static final String FABRIC_API_SHA512 = "852d3682c4f353fd0ca86546af8578513e8bcf628377fa9d49c556bc59c5024c69ab56c92fc6dfba11fed19e4316a3f5636e7e07fd3d96f7043b531aef59b637";

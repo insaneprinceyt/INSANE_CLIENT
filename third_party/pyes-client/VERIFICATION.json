@@ -1,16 +1,35 @@
 {
+  "checked_at_utc": "2026-11-29T13:56:36.391441+00:00",
+  "branding_revision": 2,
   "deterministic_repeat": true,
   "wrong_input_rejected_without_output": true,
   "javap_changed_classes": 12,
   "all_class_instructions_unchanged": true,
+  "class_count": 185,
   "metadata_compatibility_unchanged": true,
   "nested_jars_unchanged": {
     "META-INF/jars/MouseTweaks-fabric-mc1.21.11-2.30.jar": "e6718c6f35f6435294632b68ef8f251fe680bcd5324ffb4943daa41390c1c3c6",
     "META-INF/jars/flyspeed-21.11.3.jar": "84a5ea7d4f1f9872b2161cd570a994923c3242d3d34e36b57c8b43bf3b41e0e7",
     "pyes-update-helper.jar": "1c41b53d591a26ceb03776d48145b5b8c8bd1b14e22e2b8797d3c1c33b4492b7"
   },
-  "output_sha256": "74b4d2d4543b9ed522d4c2d9ba87baa028cd9be60ad4c71895c3dcf7eb6aa70f",
-  "output_bytes": 36634366,
+  "output_sha256": "171ff34b58cc81c13d334ff4204c5f8472cb895af53397e3811b605feea08549",
+  "output_bytes": 36634427,
+  "changed_entries_from_revision1": [
+    "INSANE-CLIENT-NOTICE.txt",
+    "dev/pyesclient/gui/PyesTitleScreen.class"
+  ],
+  "community_button": {
+    "class": "dev/pyesclient/gui/PyesTitleScreen.class",
+    "old_url": "https://discord.gg/",
+    "new_url": "https://discord.gg/kuKFvZFka",
+    "old_label": "Store",
+    "new_label": "Discord",
+    "new_notification": "Opening INSANE CLIENT Discord...",
+    "class_specific_replacements": true,
+    "bytecode_route": "Existing java.awt.Desktop.browse call retained"
+  },
+  "upstream_update_channel_disabled": true,
   "device_gameplay": "not tested",
+  "android_browser_open": "not tested",
   "downloaded_code_executed": false
 }

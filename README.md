@@ -23,11 +23,16 @@
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/v2.2.4">Release & checksums</a>
   · <a href="#build-from-source">Build from source</a>
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/issues">Report an issue</a>
+  · <a href="https://discord.gg/kuKFvZFka">INSANE Discord</a>
 </p>
 
 ---
 
 ## What you can do
+
+The upcoming source changes point the launcher and client Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). The published APK is still **2.2.4**; these changes are not yet available as an update APK.
+
+Full-client and Friends compatibility depends on matching upstream builds. See the [checked version support](docs/COMPATIBILITY.md); the current INSANE client and World Host do not yet share a supported Minecraft version.
 
 | Area | Included features |
 | --- | --- |
