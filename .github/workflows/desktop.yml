@@ -1,0 +1,211 @@
+name: Desktop launcher
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+      - 'Hyper_Launcher_v3/src/main/assets/client/**'
+      - 'Hyper_Launcher_v3/src/main/assets/components/authlib-injector/**'
+      - 'third_party/pyes-client/**'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+      - 'Hyper_Launcher_v3/src/main/assets/client/**'
+      - 'Hyper_Launcher_v3/src/main/assets/components/authlib-injector/**'
+      - 'third_party/pyes-client/**'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish desktop-v<package version> as a prerelease after all builds pass'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            runner: windows-latest
+            platform: win
+            arch: x64
+            artifact: windows-x64
+          - name: Linux x64
+            runner: ubuntu-24.04
+            platform: linux
+            arch: x64
+            artifact: linux-x64
+          - name: macOS Intel
+            runner: macos-15-intel
+            platform: mac
+            arch: x64
+            artifact: macos-x64
+          - name: macOS Apple Silicon
+            runner: macos-15
+            platform: mac
+            arch: arm64
+            artifact: macos-arm64
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    env:
+      # This is a public application identifier, never a password/client secret.
+      INSANE_MICROSOFT_CLIENT_ID: ${{ vars.INSANE_MICROSOFT_CLIENT_ID }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install Electron runtime
+        run: npx install-electron --no
+      - name: Check JavaScript
+        run: npm run check
+      - name: Test account, content, game and persistence services
+        if: runner.os == 'Linux'
+        run: npm test
+      - name: Install headless browser and display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y xvfb
+      - name: Test renderer workflows
+        if: runner.os == 'Linux'
+        run: npm run test:ui
+      - name: Prepare verified bundled components and icons
+        run: npm run assets
+      - name: Test real Electron IPC on Linux
+        if: runner.os == 'Linux'
+        env:
+          INSANE_TEST_NO_SANDBOX: '1'
+        run: xvfb-run -a npm run test:electron
+      - name: Test real Electron IPC on Windows and macOS
+        if: runner.os != 'Linux'
+        run: npm run test:electron
+      - name: Build platform installers
+        run: npx electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+      - name: Test packaged app on Linux
+        if: runner.os == 'Linux'
+        env:
+          INSANE_TEST_NO_SANDBOX: '1'
+        run: xvfb-run -a npm run test:electron -- --packaged
+      - name: Test packaged app on Windows and macOS
+        if: runner.os != 'Linux'
+        run: npm run test:electron -- --packaged
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ matrix.artifact }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            desktop/test-artifacts/
+            desktop/test-results/*.png
+
+  release:
+    name: Publish desktop prerelease
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: release-assets
+          merge-multiple: true
+      - name: Verify complete artifact set and write checksums
+        id: metadata
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re
+          version = json.loads(pathlib.Path('desktop/package.json').read_text())['version']
+          if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?', version):
+              raise SystemExit('Invalid desktop release version')
+          base = f'INSANE-CLIENT-{version}-'
+          expected = {base + suffix for suffix in [
+              'win-x64.exe', 'linux-x86_64.AppImage', 'linux-amd64.deb',
+              'mac-x64.dmg', 'mac-x64.zip', 'mac-arm64.dmg', 'mac-arm64.zip',
+          ]}
+          root = pathlib.Path('release-assets')
+          actual = {p.name for p in root.iterdir() if p.is_file()}
+          if actual != expected:
+              raise SystemExit(f'Incomplete release: missing {expected - actual}; unexpected {actual - expected}')
+          lines = []
+          for name in sorted(expected):
+              file = root / name
+              if file.stat().st_size < 1_000_000:
+                  raise SystemExit(f'Installer is unexpectedly small: {name}')
+              with file.open('rb') as source:
+                  digest = hashlib.file_digest(source, 'sha256').hexdigest()
+              lines.append(f'{digest}  {name}\n')
+          (root / 'SHA256SUMS.txt').write_text(''.join(lines))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'version={version}\ntag=desktop-v{version}\n')
+          PY
+      - name: Publish verified installers without changing Android latest
+        shell: bash
+        env:
+          DESKTOP_TAG: ${{ steps.metadata.outputs.tag }}
+          DESKTOP_VERSION: ${{ steps.metadata.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "$DESKTOP_TAG" >/dev/null 2>&1; then
+            echo "Release $DESKTOP_TAG already exists. Published desktop artifacts are never overwritten."
+            exit 1
+          fi
+          cat > desktop-release-notes.md <<'NOTES'
+          INSANE CLIENT desktop preview for Windows x64, Linux x64, and macOS Intel / Apple Silicon.
+
+          Includes isolated Vanilla/Fabric instances, verified game and Java downloads, local and Ely.by accounts, Modrinth mods/resource packs/shaders, and the optional Minecraft 1.21.11 INSANE CLIENT preset.
+
+          Microsoft sign-in requires the publisher's registered public application client ID. It is disabled in builds without that configuration. Friends uses compatible World Host releases and requires Microsoft Minecraft ownership; the current 1.21.11 client preset has no compatible World Host build.
+
+          Windows installers have no publisher signature. macOS packages use ad-hoc signing and are not Apple-notarized. Check SHA256SUMS.txt before installing. Game download/launch prechecks and automated launcher checks do not establish successful graphical gameplay on every platform. Rust Edition remains Android-only.
+
+          See desktop/README.md in this tag for installation, configuration and source build instructions. This desktop prerelease does not replace the Android release or change its latest-release status.
+          NOTES
+          gh release create "$DESKTOP_TAG" release-assets/* \
+            --target "$GITHUB_SHA" --title "INSANE CLIENT Desktop $DESKTOP_VERSION (Preview)" \
+            --notes-file desktop-release-notes.md --draft --prerelease --latest=false
+          gh release edit "$DESKTOP_TAG" --draft=false --prerelease --latest=false

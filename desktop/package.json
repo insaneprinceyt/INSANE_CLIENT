@@ -1,0 +1,104 @@
+{
+  "name": "insane-client-desktop",
+  "productName": "INSANE CLIENT",
+  "version": "1.0.0",
+  "description": "INSANE CLIENT Minecraft Java launcher for Windows, Linux and macOS",
+  "author": "INSANE CLIENT",
+  "license": "LGPL-3.0-only",
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "assets": "node scripts/prepare-assets.mjs",
+    "pack": "npm run assets && electron-builder --dir",
+    "dist": "npm run check && npm run assets && electron-builder",
+    "test:ui": "node scripts/test-ui.mjs",
+    "test:electron": "node scripts/test-electron.mjs"
+  },
+  "dependencies": {
+    "@xmcl/core": "2.16.3",
+    "@xmcl/installer": "6.4.0",
+    "undici": "7.30.3"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "playwright": "1.58.2",
+    "sharp": "0.34.5"
+  },
+  "build": {
+    "appId": "io.insaneclient.launcher.desktop",
+    "productName": "INSANE CLIENT",
+    "copyright": "INSANE CLIENT contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**",
+      "renderer/**",
+      "assets/**",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": "bundled"
+      }
+    ],
+    "artifactName": "INSANE-CLIENT-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game",
+      "icon": "assets/icon.png",
+      "maintainer": "INSANE CLIENT",
+      "syncDesktopName": true
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.games",
+      "icon": "assets/icon.icns",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "publish": null
+  },
+  "overrides": {
+    "@xmcl/unzip": "2.1.2"
+  },
+  "homepage": "https://github.com/insaneprinceyt/INSANE_CLIENT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/insaneprinceyt/INSANE_CLIENT.git",
+    "directory": "desktop"
+  },
+  "desktopName": "insane-client-desktop"
+}

@@ -38,3 +38,12 @@ key.properties
 credentials.json
 secrets.json
 *.apk
+
+# Desktop installers, generated bundle assets and local UI evidence
+/desktop/dist/
+/desktop/resources/
+/desktop/assets/icon.png
+/desktop/assets/icon.ico
+/desktop/assets/icon.icns
+/desktop/test-results/
+/desktop/test-artifacts/

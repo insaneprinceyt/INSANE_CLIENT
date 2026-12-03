@@ -1,0 +1,333 @@
+{
+  "startedAt": "2026-12-03T15:12:27.275Z",
+  "network": "Real Modrinth API/CDN via production ContentService",
+  "checks": [
+    {
+      "name": "Blank discovery shader",
+      "status": "passed",
+      "result": {
+        "count": 40,
+        "first": [
+          {
+            "id": "HVnmMxH1",
+            "slug": "complementary-reimagined",
+            "title": "Complementary Shaders - Reimagined"
+          },
+          {
+            "id": "R6NEzAwj",
+            "slug": "complementary-unbound",
+            "title": "Complementary Shaders - Unbound"
+          },
+          {
+            "id": "Q1vvjJYV",
+            "slug": "bsl-shaders",
+            "title": "BSL Shaders"
+          },
+          {
+            "id": "lLqFfGNs",
+            "slug": "photon-shader",
+            "title": "Photon Shaders"
+          },
+          {
+            "id": "EpQFjzrQ",
+            "slug": "solas-shader",
+            "title": "Solas Shader"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Blank discovery mod",
+      "status": "passed",
+      "result": {
+        "count": 40,
+        "first": [
+          {
+            "id": "P7dR8mSH",
+            "slug": "fabric-api",
+            "title": "Fabric API"
+          },
+          {
+            "id": "AANobbMI",
+            "slug": "sodium",
+            "title": "Sodium"
+          },
+          {
+            "id": "YL57xq9U",
+            "slug": "iris",
+            "title": "Iris Shaders"
+          },
+          {
+            "id": "NNAgCjsB",
+            "slug": "entityculling",
+            "title": "Entity Culling"
+          },
+          {
+            "id": "9s6osm5g",
+            "slug": "cloth-config",
+            "title": "Cloth Config API"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Blank discovery resourcepack",
+      "status": "passed",
+      "result": {
+        "count": 40,
+        "first": [
+          {
+            "id": "50dA9Sha",
+            "slug": "fresh-animations",
+            "title": "Fresh Animations"
+          },
+          {
+            "id": "yfDziwn1",
+            "slug": "translations-for-sodium",
+            "title": "Translations for Sodium"
+          },
+          {
+            "id": "uvpymuxq",
+            "slug": "better-leaves",
+            "title": "Motschen's Better Leaves"
+          },
+          {
+            "id": "tN4E9NfV",
+            "slug": "chat-reporting-helper",
+            "title": "Chat Reporting Helper"
+          },
+          {
+            "id": "RRxvWKNC",
+            "slug": "low-on-fire",
+            "title": "Low On Fire"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Exact Fabric Sodium versions and verified install",
+      "status": "passed",
+      "result": {
+        "selected": {
+          "id": "UzQrEoZh",
+          "name": "Sodium 0.8.15-beta.2 for Fabric 1.21.11",
+          "version": "mc1.21.11-0.8.15-beta.2-fabric",
+          "date": "2026-11-25T00:08:28.061746Z"
+        },
+        "plan": [
+          {
+            "filename": "sodium-fabric-0.8.15-beta.2+mc1.21.11.jar",
+            "size": 1915380,
+            "sha512": "dd67a3a4afb904bb0eda557e34b13289497d57bd27127e9c044ff02e83ac330b5979d95d1be7deaa64536d31725cc9aca1fbd4a5f1be33eab1cf6833f74a52e7",
+            "minecraft": [
+              "1.21.11"
+            ],
+            "requiredDependencies": []
+          }
+        ],
+        "result": {
+          "installed": [
+            {
+              "name": "sodium-fabric-0.8.15-beta.2+mc1.21.11.jar",
+              "kind": "mod"
+            }
+          ],
+          "skipped": []
+        },
+        "toggleRoundTrip": true,
+        "sodiumSha512": "dd67a3a4afb904bb0eda557e34b13289497d57bd27127e9c044ff02e83ac330b5979d95d1be7deaa64536d31725cc9aca1fbd4a5f1be33eab1cf6833f74a52e7"
+      }
+    },
+    {
+      "name": "Iris required-dependency resolution and verified install",
+      "status": "passed",
+      "result": {
+        "chosen": {
+          "id": "ka9PDlsN",
+          "name": "Iris 1.10.8 for Fabric 1.21.11",
+          "version": "1.10.8+1.21.11-fabric",
+          "date": "2026-09-29T16:31:20.123897Z"
+        },
+        "plan": [
+          {
+            "project": "AANobbMI",
+            "version": "rkdTcxoT",
+            "filename": "sodium-fabric-0.8.14+mc1.21.11.jar",
+            "bytes": 1909150,
+            "requiredDependencies": []
+          },
+          {
+            "project": "YL57xq9U",
+            "version": "ka9PDlsN",
+            "filename": "iris-fabric-1.10.8+mc1.21.11.jar",
+            "bytes": 2807718,
+            "requiredDependencies": [
+              {
+                "version_id": "rkdTcxoT",
+                "project_id": "AANobbMI",
+                "file_name": null,
+                "dependency_type": "required"
+              }
+            ]
+          }
+        ],
+        "result": {
+          "installed": [
+            {
+              "name": "sodium-fabric-0.8.14+mc1.21.11.jar",
+              "kind": "mod"
+            },
+            {
+              "name": "iris-fabric-1.10.8+mc1.21.11.jar",
+              "kind": "mod"
+            }
+          ],
+          "skipped": []
+        }
+      }
+    },
+    {
+      "name": "Exact resourcepack versions for Vanilla and Fabric",
+      "status": "passed",
+      "result": {
+        "project": {
+          "id": "50dA9Sha",
+          "title": "Fresh Animations"
+        },
+        "count": 6,
+        "selected": {
+          "id": "HC1XRKGD",
+          "name": "Fresh Animations 1.11.2 - 1.20+",
+          "version": "1.11.2",
+          "date": "2026-11-01T11:29:00.920509Z"
+        },
+        "plan": [
+          {
+            "filename": "FreshAnimations_v1.11.2_1.20+.zip",
+            "size": 742790
+          }
+        ],
+        "install": {
+          "installed": [
+            {
+              "name": "FreshAnimations_v1.11.2_1.20+.zip",
+              "kind": "resourcepack"
+            }
+          ],
+          "skipped": []
+        }
+      }
+    },
+    {
+      "name": "Exact shader versions for Vanilla and Fabric",
+      "status": "passed",
+      "result": {
+        "project": {
+          "id": "HVnmMxH1",
+          "title": "Complementary Shaders - Reimagined"
+        },
+        "count": 10,
+        "selected": {
+          "id": "RKfUB9VC",
+          "name": "r5.10",
+          "version": "r5.10",
+          "date": "2026-11-18T17:18:09.316616Z"
+        },
+        "plan": [
+          {
+            "filename": "ComplementaryReimagined_r5.10.zip",
+            "size": 567387
+          }
+        ],
+        "install": {
+          "installed": [
+            {
+              "name": "ComplementaryReimagined_r5.10.zip",
+              "kind": "shader"
+            }
+          ],
+          "skipped": []
+        }
+      }
+    },
+    {
+      "name": "Bundled INSANE preset with pinned Fabric API",
+      "status": "passed",
+      "result": {
+        "first": {
+          "installed": [
+            {
+              "name": "INSANE-CLIENT-1.1.2.jar",
+              "kind": "mod"
+            },
+            {
+              "name": "fabric-api-0.141.6+1.21.11.jar",
+              "kind": "mod"
+            }
+          ],
+          "skipped": []
+        },
+        "second": {
+          "installed": [],
+          "skipped": [
+            {
+              "name": "INSANE-CLIENT-1.1.2.jar",
+              "kind": "mod"
+            },
+            {
+              "name": "fabric-api-0.141.6+1.21.11.jar",
+              "kind": "mod"
+            }
+          ]
+        },
+        "files": [
+          {
+            "name": "fabric-api-0.141.6+1.21.11.jar",
+            "size": 2426039,
+            "enabled": true,
+            "sha256": "bdff7fd7e220085cfad2ff9b1f40dde6534ae0b96cf378f97a374bc54cb9ed0f"
+          },
+          {
+            "name": "INSANE-CLIENT-1.1.2.jar",
+            "size": 36634427,
+            "enabled": true,
+            "sha256": "171ff34b58cc81c13d334ff4204c5f8472cb895af53397e3811b605feea08549"
+          }
+        ]
+      }
+    },
+    {
+      "name": "World Host supported 1.21.5 and unsupported 1.21.11",
+      "status": "passed",
+      "result": {
+        "supported": {
+          "supported": true,
+          "version": "0.5.2+1.21.5-fabric",
+          "installed": false,
+          "message": "Install verified World Host, then sign in with a Microsoft Minecraft account and use its in-game Friends menu."
+        },
+        "unsupported": {
+          "supported": false,
+          "installed": false,
+          "message": "No verified World Host 0.5.0 or newer release supports Minecraft 1.21.11. Microsoft Minecraft sign-in is required when supported."
+        },
+        "install": {
+          "supported": true,
+          "installed": true,
+          "version": "0.5.2+1.21.5-fabric",
+          "message": "World Host is installed. Sign in with a Microsoft Minecraft account and use its in-game Friends menu."
+        },
+        "after": {
+          "supported": true,
+          "version": "0.5.2+1.21.5-fabric",
+          "installed": true,
+          "message": "World Host is installed. Sign in with a Microsoft Minecraft account and use its in-game Friends menu."
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "cleanedTempDirectory": true,
+  "finishedAt": "2026-12-03T15:12:35.166Z",
+  "passed": true
+}

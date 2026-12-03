@@ -1,0 +1,78 @@
+{
+  "started": "2026-12-03T14:58:50.086Z",
+  "root": "/workspace/scratch/insane-engine-live-CfCi3X",
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v24.22.3",
+  "gameplayExecuted": false,
+  "checks": [
+    {
+      "name": "official-version-and-fabric-discovery",
+      "passed": true,
+      "officialVersionCount": 929,
+      "fabricLoaderCount": 255
+    },
+    {
+      "name": "official-java-download-and-execution",
+      "passed": true,
+      "javaMajor": 21
+    },
+    {
+      "name": "manual-java-validation",
+      "passed": true,
+      "javaMajor": 21
+    },
+    {
+      "name": "real-xmcl-launch-prechecks-and-command",
+      "passed": true,
+      "javaPath": "/workspace/scratch/insane-engine-live-CfCi3X/runtimes/linux/java-runtime-delta-21/475a63d02155bf8b4906be25519e16af6fc66775/bin/java",
+      "argumentCount": 39,
+      "shell": false,
+      "cwd": "/workspace/scratch/insane-engine-live-CfCi3X/instances/live-vanilla",
+      "tokenPresentInArguments": true,
+      "authType": null,
+      "mainClass": "Vanilla",
+      "classpathEntries": 62
+    },
+    {
+      "name": "real-xmcl-launch-prechecks-and-command",
+      "passed": true,
+      "javaPath": "/workspace/scratch/insane-engine-live-CfCi3X/runtimes/linux/java-runtime-delta-21/475a63d02155bf8b4906be25519e16af6fc66775/bin/java",
+      "argumentCount": 42,
+      "shell": false,
+      "cwd": "/workspace/scratch/insane-engine-live-CfCi3X/instances/live-fabric",
+      "tokenPresentInArguments": true,
+      "authType": null,
+      "mainClass": "Fabric KnotClient",
+      "classpathEntries": 70
+    },
+    {
+      "name": "installed-content-integrity",
+      "passed": true,
+      "libraryCount": 69,
+      "assetCount": 4593,
+      "assetBytes": 455745317,
+      "nativeFiles": [
+        "instances/live-fabric/.natives/fabric-loader-0.19.2-1.21.11-linux-x64/.json"
+      ],
+      "modsPreserved": true,
+      "installedBytes": 665989789
+    },
+    {
+      "name": "authentication-events-redacted",
+      "passed": true
+    }
+  ],
+  "success": true,
+  "vanilla": {
+    "versionId": "1.21.11",
+    "javaMajor": 21
+  },
+  "fabric": {
+    "versionId": "fabric-loader-0.19.2-1.21.11",
+    "javaMajor": 21
+  },
+  "javaPath": "/workspace/scratch/insane-engine-live-CfCi3X/runtimes/linux/java-runtime-delta-21/475a63d02155bf8b4906be25519e16af6fc66775/bin/java",
+  "finished": "2026-12-03T15:00:13.125Z",
+  "temporaryInstallRemoved": true
+}

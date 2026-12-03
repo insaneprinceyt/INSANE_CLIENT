@@ -5,9 +5,9 @@
 <h1 align="center">INSANE CLIENT</h1>
 
 <p align="center">
-  A native Minecraft Java launcher for Android, with a dark landscape interface<br>
-  and an emerald-and-silver IC identity. Includes experimental Rust Edition<br>
-  support powered by Horizon / Starling.
+  Minecraft Java launchers for Android, Windows, Linux and macOS,<br>
+  with a dark interface and an emerald-and-silver IC identity.<br>
+  Experimental Rust Edition support is available in the Android app.
 </p>
 
 <p align="center">
@@ -19,6 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/v2.2.4/INSANE-CLIENT-2.2.4-android.apk"><strong>Download APK</strong></a>
+  · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.0.0"><strong>Desktop preview</strong></a>
   · <a href="https://insane.insanehost.qzz.io/android">Website</a>
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/v2.2.4">Release & checksums</a>
   · <a href="#build-from-source">Build from source</a>
@@ -28,7 +29,13 @@
 
 ---
 
-## What you can do
+## Desktop: Windows, Linux and macOS
+
+The **1.0.0 desktop preview** adds isolated Vanilla/Fabric instances, verified Minecraft and Java downloads, local/Ely.by accounts, Modrinth mods/resource packs/shaders, and the optional INSANE CLIENT preset. Its compact dark UI keeps the IC branding, with client-inspired panels and a prominent Play button.
+
+Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See the [desktop README](desktop/README.md) for downloads, setup, source builds and compatibility. Microsoft sign-in needs the publisher's own application ID; Friends needs a compatible World Host release and Microsoft Minecraft ownership. The bundled client supports **1.21.11**, rather than every game version. Desktop packages are preview builds without publisher signing/notarization; actual graphical gameplay still needs device testing.
+
+## Android features
 
 The upcoming source changes point the launcher and client Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). The published APK is still **2.2.4**; these changes are not yet available as an update APK.
 
