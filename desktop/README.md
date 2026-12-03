@@ -6,6 +6,8 @@
 
 A Minecraft Java launcher for **Windows 10/11, Linux and macOS**, with a dark Minecraft-inspired interface and separate game instances. Desktop is an independent application; it keeps the existing [Android launcher](../README.md) and its releases intact.
 
+The desktop layout uses compact client-style navigation, dark panels, emerald highlights and a prominent Play button, with the original INSANE IC logo.
+
 **1.0.0 preview** · [Desktop releases](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.0.0) · [INSANE Discord](https://discord.gg/kuKFvZFka) · [Report a problem](https://github.com/insaneprinceyt/INSANE_CLIENT/issues)
 
 ## Choose a download
@@ -116,6 +118,8 @@ npm run test:electron
 On headless Linux, install Playwright's system dependencies with `npx playwright install --with-deps chromium`, and run the Electron check with `xvfb-run -a npm run test:electron`. The renderer suite uses explicitly injected test fixtures; the packaged launcher uses the real Electron bridge and services.
 
 Fresh Linux verification on **3 December 2026** installed official **1.21.11 Vanilla and Fabric 0.19.2**, downloaded and executed Java 21, checked **69 libraries and 4,593 assets**, and passed the real launch preparation/argument checks. Engine/runtime tests passed **17/17**. This evidence does **not** establish graphical gameplay, Microsoft/Ely.by live-account sign-in or two-player World Host joining on Windows, Linux or macOS; those need real-account/device testing.
+
+The integrated suite passed **84 service/boundary tests and 91 UI checks**. Linux source and packaged Electron startup checks also passed. See the [verification report and live download evidence](docs/VERIFICATION.md).
 
 ### GitHub builds and releases
 
