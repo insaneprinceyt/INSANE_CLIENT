@@ -5,7 +5,7 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Compact client styling; shares the existing theme and focus tokens. */
-:root{--bg:#101213;--panel:#191d20;--panel-hover:#22282b;--sidebar:#0b0e10;--line:#2b3236;--input:#111619;background:var(--bg)}
+:root:not(.light-theme){--bg:#101213;--panel:#191d20;--panel-hover:#22282b;--sidebar:#0b0e10;--line:#2b3236;--input:#111619;background:var(--bg)}
 .sidebar{width:198px;padding-top:26px;border-right-color:#ffffff09}
 .workspace{margin-left:198px}
 .brand{padding-bottom:30px;letter-spacing:1.8px}

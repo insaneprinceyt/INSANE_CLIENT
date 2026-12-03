@@ -119,7 +119,7 @@ On headless Linux, install Playwright's system dependencies with `npx playwright
 
 Fresh Linux verification on **3 December 2026** installed official **1.21.11 Vanilla and Fabric 0.19.2**, downloaded and executed Java 21, checked **69 libraries and 4,593 assets**, and passed the real launch preparation/argument checks. Engine/runtime tests passed **17/17**. This evidence does **not** establish graphical gameplay, Microsoft/Ely.by live-account sign-in or two-player World Host joining on Windows, Linux or macOS; those need real-account/device testing.
 
-The integrated suite passed **84 service/boundary tests and 91 UI checks**. Linux source and packaged Electron startup checks also passed. See the [verification report and live download evidence](docs/VERIFICATION.md).
+The integrated suite passed **84 service/boundary tests and 92 UI checks**. Linux source and packaged Electron startup checks also passed. See the [verification report and live download evidence](docs/VERIFICATION.md).
 
 ### GitHub builds and releases
 

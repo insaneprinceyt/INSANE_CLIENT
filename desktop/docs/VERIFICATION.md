@@ -6,7 +6,7 @@ Minecraft with real accounts on physical computers.
 | Requirement | Fresh evidence | Result |
 | --- | --- | --- |
 | Account, content, engine, runtime, persistence and IPC boundaries | `npm test`: 84 passing tests | Passed on Linux |
-| Renderer workflows and 800/1240px layout | `npm run test:ui`: 91 checks | Passed in headless Chromium |
+| Renderer workflows and 800/1240px layout | `npm run test:ui`: 92 checks | Passed in headless Chromium |
 | Real Electron preload, IPC, local account and settings | `npm run test:electron` | Passed on Linux x64 |
 | Packaged application, isolated data and bundled client integrity | `npm run test:electron -- --packaged` | Passed on Linux x64 |
 | Linux AppImage and DEB creation | `npm run dist -- --linux --x64 --publish never` | Passed |

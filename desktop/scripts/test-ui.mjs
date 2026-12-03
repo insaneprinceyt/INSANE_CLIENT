@@ -175,6 +175,19 @@ try {
   await page.locator('#snapshots-setting').check();
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
   await page.locator('html.light-theme').waitFor();
+  const lightContrast = await page.locator('.settings-panel').first().evaluate(node => {
+    const style = getComputedStyle(node);
+    const luminance = color => {
+      const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3).map(value => {
+        const channel = Number(value) / 255;
+        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * r + .7152 * g + .0722 * b;
+    };
+    const foreground = luminance(style.color), background = luminance(style.backgroundColor);
+    return { background, ratio: (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05) };
+  });
+  assert.ok(lightContrast.background > .7 && lightContrast.ratio >= 4.5, 'Light theme must remain light with readable text'); checks++;
   assert.deepEqual((await lastCall('saveSettings')).input, { javaPath: '/opt/java/bin/java', memoryMb: 6144, showSnapshots: true, theme: 'light' }); checks++;
   await page.getByLabel('Launcher theme', { exact: true }).selectOption('dark');
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
