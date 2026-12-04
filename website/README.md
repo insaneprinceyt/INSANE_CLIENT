@@ -27,9 +27,14 @@ Browser workflow checks exercise profile creation/edit/deletion, Java version di
 ## Desktop downloads
 
 The homepage and Android page include a separate **Desktop Download** option at `/desktop`.
-It links directly to the published `desktop-v1.0.0` GitHub release: Windows x64 EXE,
+It links directly to the published `desktop-v1.1.0` GitHub release: Windows x64 EXE,
 Linux x64 AppImage/DEB, and macOS Apple Silicon/Intel DMG and ZIP alternatives.
 Checksums, release notes, setup guidance and preview limitations are linked on that page.
+Desktop 1.1.0 introduces a Hyper Launcher-inspired compact dark dashboard and direct
+**Install INSANE CLIENT** actions on Home, Instances and Built-in pack. The existing
+PYES-based client is bundled for Minecraft 1.21.11 with Fabric 0.19.2+; its verified
+Fabric API requires a download. Setup needs no account and Retry reuses the same
+instance. Minecraft and Java are prepared on Launch, after adding an account.
 The desktop files stay on GitHub; the Android APK/source routes and R2 objects remain separate.
 
 ## Android downloads
