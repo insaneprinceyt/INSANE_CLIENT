@@ -52,7 +52,9 @@ export default {
     }
     const release = Object.values(RELEASES).find(file => file.path === url.pathname);
     if (release) return download(request, env, release);
-    const path = url.pathname === '/' ? '/android.html' : url.pathname.replace(/\/$/, '') === '/preview' ? '/index.html' : url.pathname.replace(/\/$/, '') === '/android' ? '/android.html' : url.pathname;
+    const pageRoutes = { '/': '/android.html', '/android': '/android.html', '/desktop': '/desktop.html', '/preview': '/index.html' };
+    const route = url.pathname === '/' ? '/' : url.pathname.replace(/\/$/, '');
+    const path = pageRoutes[route] || url.pathname;
     const asset = ASSETS[path];
     if (!asset) return new Response('Not found', {status: 404});
     const bytes = Uint8Array.from(atob(asset.body), c => c.charCodeAt(0));

@@ -1,6 +1,6 @@
-# INSANE CLIENT website
+# INSANE CLIENT
 
-The public Android download site and its Cloudflare Worker, plus the earlier browser preview. The native launcher source is in the repository root; see the [main README](../README.md).
+A responsive Minecraft launcher browser preview, with Minecraft Launcher-inspired charcoal/green styling.
 
 Open `public/index.html` in a browser, or preview the pages using `python -m http.server 8765 --directory public`. The APK endpoints require the deployed Worker and its R2 binding.
 
@@ -23,6 +23,14 @@ The block-world landscape and green block icon are original vector artwork, shar
 ## Validation
 
 Browser workflow checks exercise profile creation/edit/deletion, Java version display, saved memory and fullscreen preferences, player rename, server creation/search, launch disclosure, JSON download contents, last-profile protection, mobile overflow, and JavaScript runtime errors.
+
+## Desktop downloads
+
+The homepage and Android page include a separate **Desktop Download** option at `/desktop`.
+It links directly to the published `desktop-v1.0.0` GitHub release: Windows x64 EXE,
+Linux x64 AppImage/DEB, and macOS Apple Silicon/Intel DMG and ZIP alternatives.
+Checksums, release notes, setup guidance and preview limitations are linked on that page.
+The desktop files stay on GitHub; the Android APK/source routes and R2 objects remain separate.
 
 ## Android downloads
 

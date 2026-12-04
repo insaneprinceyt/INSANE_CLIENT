@@ -22,6 +22,15 @@
     .wordmark span { display: block; margin-top: 6px; color: var(--orange); font-size: 9px; letter-spacing: 5.4px; }
     .preview { color: #c8c9ce; font-size: 12px; text-decoration: none; padding: 10px 0; }
     .preview:hover, .resource:hover { color: var(--orange); }
+    .top-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+    .top-links .preview { font-size: 14px; }
+    .top-links .desktop-link { color: #a3e093; font-weight: 700; }
+    .platform-choice { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
+    .platform-choice a { flex: 1 1 230px; padding: 15px 18px; border: 1px solid #ffffff24; border-radius: 10px; background: #1b1f21; text-decoration: none; }
+    .platform-choice a:hover { border-color: #83d56f80; background: #222b24; }
+    .platform-choice a[aria-current="page"] { border-color: #83d56f70; background: #253026; }
+    .platform-choice strong { display: block; font-size: 16px; color: #eef6ed; }
+    .platform-choice small { display: block; margin-top: 3px; color: #b8c3b6; font-size: 14px; }
     main { padding-top: 57px; }
     .eyebrow { display: flex; align-items: center; gap: 9px; color: #b6e6aa; font-size: 10px; font-weight: 750; letter-spacing: 2px; text-transform: uppercase; }
     .eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--orange); }
@@ -68,7 +77,7 @@
     footer { padding-top: 10px; color: #888b94; font-size: 10px; }
     @media (max-width: 680px) {
       .shell { padding: 14px 17px 24px; }
-      .topbar { padding: 13px 15px; }
+      .topbar { padding: 13px 15px; flex-wrap: wrap; }
       .preview { font-size: 11px; }
       main { padding-top: 37px; }
       h1 { letter-spacing: -1.3px; }
@@ -99,9 +108,13 @@
         <img src="/assets/logo.svg" alt="" width="38" height="38">
         <span class="wordmark">INSANE<span>CLIENT</span></span>
       </a>
-      <a class="preview" href="/preview">Earlier browser preview <span aria-hidden="true">↗</span></a>
+      <nav class="top-links" aria-label="Launcher pages"><a class="preview desktop-link" href="/desktop">Desktop Download</a><a class="preview" href="/preview">Browser preview</a></nav>
     </header>
     <main>
+      <nav class="platform-choice" aria-label="Download platform">
+        <a href="/android" aria-current="page"><strong>Android</strong><small>APK · Version 2.2.4</small></a>
+        <a href="/desktop"><strong>Desktop Download</strong><small>Windows · Linux · macOS</small></a>
+      </nav>
       <div class="eyebrow">Android · Java + Rust Edition</div>
       <h1>Your Android launcher.<br><span>Your client. Your mods.</span></h1>
       <p class="intro">Choose Fabric + INSANE CLIENT for the integrated client, or plain Fabric for your own setup. Discover Modrinth mods, resource packs and shaders without searching first.</p>
