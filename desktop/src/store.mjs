@@ -11,6 +11,7 @@ export function validGameId(value) {
 }
 export function validateInstance(input) {
   if (!input || !INSTANCE_ID.test(input.id) || !validGameId(input.minecraft)) throw new Error('Invalid instance.');
+  if (input.preset !== undefined && typeof input.preset !== 'boolean') throw new Error('Invalid client preset selection.');
   if (!['vanilla', 'fabric'].includes(input.loader)) throw new Error('Choose Vanilla or Fabric.');
   if (input.loader === 'fabric' && !/^\d+\.\d+\.\d+(?:[+-][A-Za-z0-9.-]+)?$/.test(input.loaderVersion || '')) {
     throw new Error('Choose a valid Fabric loader version.');
@@ -109,7 +110,7 @@ export class StateStore {
   select(id) { this.instance(id); this.mutate(() => { this.data.selectedInstanceId = id; }); }
   update(id, fields) {
     const old = this.instance(id);
-    const allowed = Object.fromEntries(Object.entries(fields).filter(([key]) => ['name', 'status', 'lastPlayed', 'versionId', 'javaMajor'].includes(key)));
+    const allowed = Object.fromEntries(Object.entries(fields).filter(([key]) => ['name', 'status', 'lastPlayed', 'versionId', 'javaMajor', 'preset'].includes(key)));
     const updated = validateInstance({ ...old, ...allowed });
     this.mutate(() => { this.data.instances[this.data.instances.findIndex(i => i.id === id)] = updated; });
     return structuredClone(updated);

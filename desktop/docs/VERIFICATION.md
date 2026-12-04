@@ -1,18 +1,19 @@
-# Desktop 1.0.0 preview verification
+# Desktop 1.1.0 preview verification
 
-Checked on 3 December 2026. Automated launcher tests are distinct from playing
+Checked on 4 December 2026. Automated launcher tests are distinct from playing
 Minecraft with real accounts on physical computers.
 
 | Requirement | Fresh evidence | Result |
 | --- | --- | --- |
-| Account, content, engine, runtime, persistence and IPC boundaries | `npm test`: 84 passing tests | Passed on Linux |
-| Renderer workflows and 800/1240px layout | `npm run test:ui`: 92 checks | Passed in headless Chromium |
+| Account, content, engine, runtime, persistence and IPC boundaries | `npm test`: 98 passing tests, including preset reuse/retry, compatibility, busy locks and preserved worlds | Passed on Linux |
+| Renderer workflows and 800×600 / 1240×820 layout | `npm run test:ui`: 151 checks, including preset progress/failure/retry and selected-target navigation | Passed in headless Chromium |
 | Real Electron preload, IPC, local account and settings | `npm run test:electron` | Passed on Linux x64 |
+| Direct preset setup through real Electron IPC | `INSANE_TEST_INSTALL_PRESET=1 npm run test:electron`: official metadata, bundled client + verified Fabric API, no account, repeat reuses one instance and skips both valid files | Passed on Linux x64 |
 | Packaged application, isolated data and bundled client integrity | `npm run test:electron -- --packaged` | Passed on Linux x64 |
 | Linux AppImage and DEB creation | `npm run dist -- --linux --x64 --publish never` | Passed |
-| Official Minecraft/Fabric installation and launch preparation | [Engine evidence](engine-smoke.json): 1.21.11, Fabric 0.19.2, Java 21; 69 libraries and 4,593 asset hashes | Passed |
-| Real add-on catalog and downloads | [Content evidence](content-smoke.json): Sodium, Iris + dependencies, resource/shader ZIPs, preset, World Host | 9 checks passed |
-| Production dependency audit | `npm audit --omit=dev` | 0 reported vulnerabilities |
+| Official Minecraft/Fabric installation and launch preparation | [Engine evidence](engine-smoke.json): 1.21.11, Fabric 0.19.2, Java 21; 69 libraries and 4,593 asset hashes | Passed on 3 December; engine unchanged in 1.1.0 |
+| Real add-on catalog and downloads | [Content evidence](content-smoke.json): Sodium, Iris + dependencies, resource/shader ZIPs, preset, World Host | 9 checks passed on 3 December; content service unchanged |
+| Production dependency audit | `npm audit --omit=dev` on 3 December; dependency versions unchanged | 0 reported vulnerabilities at that check |
 
 The content smoke also verified that an incompatible existing Sodium copy blocks
 an Iris dependency installation instead of silently overwriting it; a clean

@@ -56,6 +56,35 @@ test('client preset validates Minecraft and Fabric requirements before saving', 
   assert.equal(instance.preset, true);
 });
 
+test('preset updates persist a boolean flag without changing instance metadata or worlds', t => {
+  const f = fixture(t);
+  const instance = f.store.create({ name: 'Existing Fabric world', minecraft: '1.21.11', loader: 'fabric', loaderVersion: '0.19.2' });
+  const world = path.join(f.store.safeDirectory('instances', instance.id, 'saves'), 'level.dat');
+  fs.writeFileSync(world, 'keep this world');
+  const selected = create(f.store, 'Other selected world');
+  assert.deepEqual(f.store.update(instance.id, { preset: true, minecraft: '1.20.1', loader: 'vanilla' }), { ...instance, preset: true });
+  assert.equal(f.store.state().selectedInstanceId, selected.id);
+  assert.deepEqual(new StateStore(f.root).instance(instance.id), { ...instance, preset: true });
+  assert.deepEqual(f.store.update(instance.id, { preset: false }), instance);
+  assert.equal(fs.readFileSync(world, 'utf8'), 'keep this world');
+});
+
+test('invalid preset updates leave incompatible instances and saved state unchanged', t => {
+  const f = fixture(t);
+  const targets = [
+    create(f.store, 'Vanilla world'),
+    f.store.create({ name: 'Old game', minecraft: '1.20.1', loader: 'fabric', loaderVersion: '0.19.2' }),
+    f.store.create({ name: 'Old loader', minecraft: '1.21.11', loader: 'fabric', loaderVersion: '0.19.1' }),
+  ];
+  const compatible = f.store.create({ name: 'Compatible', minecraft: '1.21.11', loader: 'fabric', loaderVersion: '0.19.2' });
+  const before = f.store.state(); const bytes = fs.readFileSync(f.file);
+  for (const target of targets) assert.throws(() => f.store.update(target.id, { preset: true }), /Fabric/);
+  for (const preset of ['true', 1, null, {}, []]) assert.throws(() => f.store.update(compatible.id, { preset }), /preset|boolean/i);
+  assert.deepEqual(f.store.state(), before);
+  assert.deepEqual(fs.readFileSync(f.file), bytes);
+  assert.deepEqual(new StateStore(f.root).state(), before);
+});
+
 for (const operation of ['create', 'select', 'update', 'settings', 'delete']) {
   test(`failed ${operation} leaves the saved selection, settings and worlds recoverable`, t => {
     const f = fixture(t);

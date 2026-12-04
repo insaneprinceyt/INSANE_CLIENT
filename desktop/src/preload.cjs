@@ -1,5 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
-const actions = new Set(['state', 'versions', 'fabricLoaders', 'createInstance', 'selectInstance', 'renameInstance', 'deleteInstance', 'launch', 'stopGame', 'addLocalAccount', 'loginEly', 'loginMicrosoft', 'cancelLogin', 'selectAccount', 'removeAccount', 'searchContent', 'contentVersions', 'installContent', 'listContent', 'toggleContent', 'removeContent', 'importContent', 'friendsStatus', 'installFriends', 'saveSettings', 'chooseJava', 'openFolder', 'openDiscord', 'openProject', 'appInfo']);
+const actions = new Set(['state', 'versions', 'fabricLoaders', 'createInstance', 'installPreset', 'selectInstance', 'renameInstance', 'deleteInstance', 'launch', 'stopGame', 'addLocalAccount', 'loginEly', 'loginMicrosoft', 'cancelLogin', 'selectAccount', 'removeAccount', 'searchContent', 'contentVersions', 'installContent', 'listContent', 'toggleContent', 'removeContent', 'importContent', 'friendsStatus', 'installFriends', 'saveSettings', 'chooseJava', 'openFolder', 'openDiscord', 'openProject', 'appInfo']);
 contextBridge.exposeInMainWorld('insane', Object.freeze({
   request(action, payload = {}) {
     if (!actions.has(action)) return Promise.reject(new Error('Unknown launcher action.'));

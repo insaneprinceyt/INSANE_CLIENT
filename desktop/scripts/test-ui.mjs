@@ -39,7 +39,7 @@ try {
     const calls = [];
     const files = new Map();
     const state = {
-      app: { name: 'INSANE CLIENT', version: '1.0.0', platform: 'linux', arch: 'x64', discord: 'https://discord.gg/kuKFvZFka', microsoftConfigured: false },
+      app: { name: 'INSANE CLIENT', version: '1.1.0', platform: 'linux', arch: 'x64', discord: 'https://discord.gg/kuKFvZFka', microsoftConfigured: false },
       settings: { javaPath: '', memoryMb: 4096, showSnapshots: false, theme: 'dark' },
       accounts: [], selectedAccountId: null, instances: [], selectedInstanceId: null, busy: false, runningInstanceId: null
     };
@@ -49,7 +49,7 @@ try {
       resourcepack: { id: 'fixturePack', title: 'Resource fixture', slug: 'fixture-pack', description: 'Test resources', author: 'Test author', downloads: 43000 },
       shader: { id: 'fixtureShader', title: 'Shader fixture', slug: 'fixture-shader', description: 'Test shaders', author: 'Test author', downloads: 78000 }
     };
-    window.__ui = { state, calls, emit, files, failSearch: false, incompatible: false, failInstall: false };
+    window.__ui = { state, calls, emit, files, failSearch: false, incompatible: false, failInstall: false, failPreset: false, holdPreset: false };
     window.insane = Object.freeze({
       onEvent(handler) { listeners.add(handler); return () => listeners.delete(handler); },
       async request(action, input = {}) {
@@ -61,6 +61,26 @@ try {
           case 'createInstance': {
             const item = { id: `00000000-0000-4000-8000-${String(state.instances.length + 1).padStart(12, '0')}`, ...clone(input), status: 'created', createdAt: '2026-12-03T00:00:00Z', lastPlayed: null };
             state.instances.push(item); state.selectedInstanceId = item.id; return clone(item);
+          }
+          case 'installPreset': {
+            state.busy = true;
+            emit({ type: 'state' });
+            emit({ type: 'progress', message: 'Verifying bundled INSANE CLIENT', progress: .25 });
+            try {
+              if (window.__ui.holdPreset) await new Promise(resolve => { window.__ui.releasePreset = resolve; });
+              if (window.__ui.failPreset) throw new Error('Preset checksum did not match. Please retry.');
+              let item = input.instanceId ? state.instances.find(item => item.id === input.instanceId) : state.instances.find(item => item.preset);
+              if (!item) {
+                item = { id: '00000000-0000-4000-8000-000000000001', name: 'INSANE CLIENT', minecraft: '1.21.11', loader: 'fabric', loaderVersion: '0.19.2', preset: true, status: 'created', createdAt: '2026-12-03T00:00:00Z', lastPlayed: null };
+                state.instances.push(item);
+              }
+              if (item.minecraft !== '1.21.11' || item.loader !== 'fabric' || item.loaderVersion !== '0.19.2') throw new Error('Preset target is incompatible');
+              item.preset = true;
+              state.selectedInstanceId = item.id;
+              const installed = ['insane-client-1.1.2.jar', 'fabric-api.jar'];
+              files.set(`${item.id}:mod`, installed.map(name => ({ name, enabled: true, size: 4096 })));
+              return { instance: clone(item), installed, skipped: [] };
+            } finally { state.busy = false; emit({ type: 'state' }); }
           }
           case 'selectInstance': state.selectedInstanceId = input.id; return;
           case 'addLocalAccount': {
@@ -95,9 +115,32 @@ try {
   const lastCall = action => page.evaluate(action => window.__ui.calls.filter(call => call.action === action).at(-1), action);
   const waitCalls = (action, number) => page.waitForFunction(({ action, number }) => window.__ui.calls.filter(call => call.action === action).length === number, { action, number });
   await page.goto(`http://127.0.0.1:${server.address().port}/renderer/index.html`);
-  await visible(page.getByRole('heading', { name: 'Let’s play.' }));
+  await visible(page.getByRole('heading', { name: 'Launcher', exact: true }));
   assert.equal(await page.locator('.instance-row').count(), 0); checks++;
-  await page.getByRole('button', { name: 'Add an account', exact: true }).click();
+  // The bundled preset installs before an account exists and never launches Minecraft.
+  await page.evaluate(() => { window.__ui.holdPreset = true; window.__ui.failPreset = true; });
+  await page.getByRole('button', { name: 'Install INSANE CLIENT', exact: true }).click();
+  await visible(page.locator('.preset-status').getByText('Verifying bundled INSANE CLIENT', { exact: true }));
+  assert.equal(await page.getByRole('button', { name: 'Install INSANE CLIENT', exact: true }).isDisabled(), true); checks++;
+  assert.equal(await page.locator('.success-box').count(), 0); checks++;
+  await page.evaluate(() => window.__ui.releasePreset());
+  await visible(page.locator('.preset-status').getByRole('alert').filter({ hasText: 'Preset checksum did not match' }));
+  assert.equal(await page.locator('.success-box').count(), 0); checks++;
+  await page.evaluate(() => { window.__ui.holdPreset = false; window.__ui.failPreset = false; });
+  await page.locator('.preset-status').getByRole('button', { name: 'Retry', exact: true }).click();
+  await visible(page.getByText('Preset files verified in INSANE CLIENT.', { exact: true }).first());
+  assert.deepEqual((await lastCall('installPreset')).input, {}); checks++;
+  assert.equal(await page.evaluate(() => window.__ui.state.accounts.length), 0); checks++;
+  assert.equal(await lastCall('launch'), undefined); checks++;
+  assert.equal(await page.getByRole('dialog').count(), 0); checks++;
+  assert.equal(await page.evaluate(() => window.__ui.state.instances[0].status), 'created'); checks++;
+  await page.getByRole('button', { name: 'View installed mods', exact: true }).click();
+  await visible(page.getByRole('checkbox', { name: 'Enable insane-client-1.1.2.jar', exact: true }));
+  await visible(page.getByRole('checkbox', { name: 'Enable fabric-api.jar', exact: true }));
+  await navigate('home');
+  await page.getByRole('button', { name: 'Launch', exact: true }).click();
+  await visible(page.getByRole('dialog', { name: 'Add an account' }));
+  assert.equal(await lastCall('launch'), undefined); checks++;
   assert.equal(await page.getByRole('button', { name: 'Sign in with Microsoft', exact: true }).isDisabled(), true); checks++;
   await page.getByLabel('Player name', { exact: true }).fill('InsanePlayer');
   await page.getByRole('button', { name: 'Add local account', exact: true }).click();
@@ -120,12 +163,31 @@ try {
     const payload = (await lastCall('createInstance')).input;
     assert.equal(payload.name, name); assert.equal(payload.minecraft, minecraft); assert.equal(payload.loader, loader); assert.equal(payload.preset, preset); checks += 4;
     if (preset) assert.equal(payload.loaderVersion, '0.19.2');
-    await visible(page.getByRole('heading', { name, exact: true }));
+    await visible(page.locator('.launch-panel').getByRole('heading', { name, exact: true }));
   }
   await createInstance('Vanilla world', 'vanilla', '1.21.1');
   await createInstance('Fabric world', 'fabric', '1.21.1');
   await createInstance('INSANE world', 'fabric', '1.21.11', true);
-  assert.equal(await page.locator('.instance-card').count(), 3); checks++;
+  assert.equal(await page.locator('.instance-card').count(), 4); checks++;
+
+  // Compatibility is visible and success links retain their original target.
+  await page.getByRole('tab', { name: 'Vanilla', exact: true }).click();
+  assert.equal(await page.locator('.instance-card').count(), 1); checks++;
+  await page.getByRole('tab', { name: 'All', exact: true }).click();
+  await navigate('builtin');
+  await page.getByLabel('Selected instance', { exact: true }).selectOption('00000000-0000-4000-8000-000000000002');
+  await page.waitForFunction(() => window.__ui.state.selectedInstanceId.endsWith('0002'));
+  await page.waitForFunction(() => document.querySelector('.pack-target select')?.value.endsWith('0002'));
+  assert.equal(await page.getByRole('button', { name: 'Install into selected instance', exact: true }).isDisabled(), true); checks++;
+  await page.getByRole('button', { name: 'View installed mods', exact: true }).click();
+  await visible(page.getByRole('checkbox', { name: 'Enable insane-client-1.1.2.jar', exact: true }));
+  assert.equal((await lastCall('listContent')).input.instanceId, '00000000-0000-4000-8000-000000000001'); checks++;
+  await navigate('builtin');
+  await page.getByLabel('Selected instance', { exact: true }).selectOption('00000000-0000-4000-8000-000000000004');
+  await page.waitForFunction(() => window.__ui.state.selectedInstanceId.endsWith('0004'));
+  await page.getByRole('button', { name: 'Install into selected instance', exact: true }).click();
+  await visible(page.getByText('Preset files verified in INSANE world.', { exact: true }).first());
+  assert.deepEqual((await lastCall('installPreset')).input, { instanceId: '00000000-0000-4000-8000-000000000004' }); checks++;
 
   for (const [route, kind, title] of [['mods', 'mod', 'Performance fixture'], ['resourcepacks', 'resourcepack', 'Resource fixture'], ['shaders', 'shader', 'Shader fixture']]) {
     await navigate(route);
@@ -138,7 +200,7 @@ try {
     await page.getByRole('button', { name: 'Install version', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     const install = (await lastCall('installContent')).input;
-    assert.equal(install.kind, kind); assert.equal(install.versionId, `${kind}-v1`); assert.equal(install.instanceId, '00000000-0000-4000-8000-000000000003'); checks += 3;
+    assert.equal(install.kind, kind); assert.equal(install.versionId, `${kind}-v1`); assert.equal(install.instanceId, '00000000-0000-4000-8000-000000000004'); checks += 3;
     await page.getByRole('tab', { name: 'Installed', exact: true }).click();
     const filename = `${kind}-fixture.${kind === 'mod' ? 'jar' : 'zip'}`;
     const toggle = page.getByRole('checkbox', { name: `Enable ${filename}`, exact: true });
@@ -218,10 +280,10 @@ try {
   await waitCalls('openDiscord', 1); checks++;
 
   await navigate('home');
-  await page.getByRole('button', { name: 'INSTALL & PLAY', exact: true }).click();
-  await visible(page.getByRole('button', { name: 'STOP GAME', exact: true }));
-  await page.getByRole('button', { name: 'STOP GAME', exact: true }).click();
-  await visible(page.getByRole('button', { name: 'INSTALL & PLAY', exact: true }));
+  await page.getByRole('button', { name: 'Launch', exact: true }).click();
+  await visible(page.getByRole('button', { name: 'Stop game', exact: true }));
+  await page.getByRole('button', { name: 'Stop game', exact: true }).click();
+  await visible(page.getByRole('button', { name: 'Launch', exact: true }));
   await page.evaluate(() => { window.__ui.emit({ type: 'progress', message: 'Verifying game files', progress: .75 }); window.__ui.emit({ type: 'log', line: 'Fixture log line' }); });
   await visible(page.getByText('75%', { exact: true }));
   await page.getByRole('button', { name: 'Show logs', exact: true }).click();
@@ -229,12 +291,16 @@ try {
 
   for (const width of [800, 1240]) {
     await page.setViewportSize({ width, height: width === 800 ? 600 : 820 });
-    for (const route of ['instances', 'mods', 'accounts', 'friends', 'settings', 'home']) {
+    for (const route of ['instances', 'builtin', 'mods', 'resourcepacks', 'shaders', 'accounts', 'friends', 'settings', 'discord', 'home']) {
       await navigate(route);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${route} overflows at ${width}px`); checks++;
+      assert.equal(await page.locator('main').evaluate(node => node.scrollWidth <= node.clientWidth), true, `${route} main content overflows at ${width}px`); checks++;
       const clippedNav = await page.locator('.nav-item').evaluateAll(nodes => nodes.filter(node => { const box = node.getBoundingClientRect(); return box.top < 0 || box.bottom > innerHeight; }).map(node => node.textContent));
       assert.deepEqual(clippedNav, [], `Unreachable navigation at ${width}px`); checks++;
     }
+    await page.evaluate(() => { document.querySelector('#activity').hidden = true; document.querySelector('#main').scrollTop = 0; });
+    const launchBox = await page.getByRole('button', { name: 'Launch', exact: true }).boundingBox();
+    assert.ok(launchBox.y >= 0 && launchBox.y + launchBox.height <= (width === 800 ? 600 : 820), `Launch is below the viewport at ${width}px`); checks++;
   }
   await page.evaluate(() => { document.querySelector('#toasts').replaceChildren(); document.querySelector('#activity').hidden = true; });
   await fs.mkdir(path.dirname(screenshot), { recursive: true });

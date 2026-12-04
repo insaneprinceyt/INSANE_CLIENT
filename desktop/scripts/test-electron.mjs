@@ -37,6 +37,23 @@ try {
   const initial = await page.evaluate(() => window.insane.request('state'));
   assert.equal(initial.app.name, 'INSANE CLIENT');
   assert.equal(initial.instances.length, 0); assert.equal(initial.accounts.length, 0);
+  // Optional live download check; normal CI startup checks stay network-independent.
+  if (process.env.INSANE_TEST_INSTALL_PRESET === '1') {
+    const installed = await page.evaluate(() => window.insane.request('installPreset', {}));
+    assert.equal(installed.instance.minecraft, '1.21.11');
+    assert.equal(installed.instance.loaderVersion, '0.19.2');
+    assert.equal(installed.instance.preset, true);
+    assert.equal(installed.installed.length, 2);
+    const repeated = await page.evaluate(() => window.insane.request('installPreset', {}));
+    assert.equal(repeated.instance.id, installed.instance.id);
+    assert.equal(repeated.installed.length, 0);
+    assert.equal(repeated.skipped.length, 2);
+    const afterPreset = await page.evaluate(() => window.insane.request('state'));
+    assert.equal(afterPreset.instances.length, 1);
+    assert.equal(afterPreset.accounts.length, 0);
+    assert.equal(afterPreset.instances[0].status, 'created');
+    console.log('Live preset IPC: official metadata, no-account install, two verified files and idempotent reuse passed.');
+  }
   assert.equal(await page.evaluate(() => typeof window.require), 'undefined');
   assert.equal(await page.evaluate(() => typeof window.process), 'undefined');
   const preferences = await app.evaluate(({ BrowserWindow }) => {

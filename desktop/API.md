@@ -1,6 +1,6 @@
-# Desktop implementation contract (1.0.0)
+# Desktop implementation contract (1.1.0)
 
-Targets: Windows x64, Linux x64, macOS x64 and arm64. Dark INSANE branding, original Minecraft launcher-inspired desktop layout. Real game install/launch, no simulated downloads. Android source/releases remain independent. No private Android signing key is needed for desktop; initial desktop packages are unsigned. Preserve upstream notices. Client preset still supports only1.21.11; do not fake broader mod compatibility.
+Targets: Windows x64, Linux x64, macOS x64 and arm64. Dark INSANE branding with a compact Hyper Launcher-inspired desktop layout. Real game install/launch, no simulated downloads. Android source/releases remain independent. No private Android signing key is needed for desktop; initial desktop packages have no publisher signing/notarization. Preserve upstream notices. Client preset still supports only1.21.11; do not fake broader mod compatibility.
 
 ## Renderer bridge
 
@@ -14,6 +14,7 @@ Actions:
 - `versions` -> `[{id,type:'release'|'snapshot'|...,releaseTime}]` (all official game versions; UI defaults releases, snapshots toggle).
 - `fabricLoaders` `{version}` -> `[{version,stable}]`.
 - `createInstance` `{name,minecraft,loader,loaderVersion?,preset}` -> instance; selected automatically. Preset requires1.21.11/Fabric>=0.19.2. Plain Fabric/vanilla otherwise.
+- `installPreset` `{instanceId?}` -> `{instance,installed,skipped}`. Installs/checks the bundled client and pinned Fabric API immediately without an account or game launch. An explicit target must be compatible Fabric 1.21.11. Without a target, reuses the selected preset or first existing preset; otherwise creates a separate verified 1.21.11/Fabric 0.19.2 instance. Selects the target after success. Failed new setups remain available for Retry; no duplicate on retry, and no world deletion. Does not set game status ready or download Minecraft/Java; Play performs those steps. Global busy lock and running-instance protection apply.
 - `selectInstance` `{id}`, `renameInstance` `{id,name}`, `deleteInstance` `{id}` (native confirmation; protects running instance).
 - `launch` `{id}` -> starts real game, prepares downloads if needed; requires selected account; progress events. `stopGame` -> native confirmation before terminating game.
 - `addLocalAccount` `{name}`; `loginEly` `{username,password}`; `loginMicrosoft` -> device-code result `{verificationUri,userCode,expiresIn}` then emits state after poll completes; `cancelLogin`; `selectAccount` `{id}`; `removeAccount` `{id}`. Account passwords/tokens never returned in state.

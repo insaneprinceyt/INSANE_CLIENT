@@ -1,7 +1,7 @@
 const bridge = window.insane;
 const $ = (selector, root = document) => root.querySelector(selector);
 const main = $('#main');
-const routes = { home: 'Play', instances: 'Instances', mods: 'Mods', resourcepacks: 'Resource packs', shaders: 'Shaders', accounts: 'Accounts', friends: 'Friends', settings: 'Settings', discord: 'Discord' };
+const routes = { home: 'Home', instances: 'Instances', builtin: 'Built-in pack', mods: 'Mods', resourcepacks: 'Resource packs', shaders: 'Shaders', accounts: 'Accounts', friends: 'Friends', settings: 'Settings', discord: 'Discord' };
 const contentKinds = { mods: 'mod', resourcepacks: 'resourcepack', shaders: 'shader' };
 const kindLabels = { mod: 'mods', resourcepack: 'resource packs', shader: 'shaders' };
 let state = null;
@@ -15,6 +15,8 @@ let contentView = 'discover';
 let logLines = [];
 let currentDialog = null;
 let allVersions = null;
+let instanceFilter = 'all';
+let presetInstall = { status: 'idle', message: '', target: null, result: null };
 const catalog = new Map();
 const pending = new Set();
 const systemTheme = matchMedia('(prefers-color-scheme: light)');
@@ -87,7 +89,7 @@ function heading(title, subtitle, action, eyebrow) {
 function initials(name = '?') { return name.trim().slice(0, 2).toUpperCase(); }
 function account() { return state.accounts.find(item => item.id === state.selectedAccountId); }
 function instance() { return state.instances.find(item => item.id === state.selectedInstanceId); }
-function busy() { return state.busy || pending.has('launch') || pending.has('createInstance'); }
+function busy() { return state.busy || pending.has('launch') || pending.has('createInstance') || pending.has('installPreset'); }
 function instanceLabel(item) { return `${item.minecraft} · ${item.loader === 'fabric' ? 'Fabric' : 'Vanilla'}${item.preset ? ' · INSANE' : ''}`; }
 function accountLabel(item) { return item.requiresLogin ? 'Sign in again to play' : item.type === 'local' ? 'Local account' : item.type === 'ely' ? 'Ely.by account' : 'Microsoft account'; }
 function dateLabel(value) { const date = new Date(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never played'; }
@@ -164,10 +166,13 @@ function renderShell() {
   $('#page-label').textContent = routes[route];
   const selected = account();
   const label = selected?.name || 'Add your account';
-  $('#sidebar-account').replaceChildren(element('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(selected?.name)), element('span', { class: 'account-copy' }, element('strong', {}, label), element('small', {}, selected ? accountLabel(selected) : 'Make yourself at home')), icon('chevron', 13));
-  $('#top-account').textContent = initials(selected?.name);
+  $('#top-account').replaceChildren(element('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(selected?.name)), element('span', { class: 'account-copy' }, element('strong', {}, label), element('small', {}, selected ? accountLabel(selected) : 'Sign in when you’re ready to play')), icon('down', 14));
   $('#top-account').setAttribute('aria-label', selected ? `Manage account: ${selected.name}` : 'Add an account');
-  $('#build-version').textContent = `V${state.app.version} · ${state.app.platform.toUpperCase()}`;
+  $('#build-version').textContent = `v${state.app.version}`;
+  $('#top-tools').replaceChildren(
+    button('', () => navigate('mods'), { class: 'icon-only', icon: 'download', ariaLabel: 'Browse add-ons', title: 'Browse add-ons' }),
+    button('', event => act('openFolder', instance() ? { instanceId: instance().id } : {}, event.currentTarget), { class: 'icon-only', icon: 'folder', ariaLabel: 'Open selected instance folder', title: 'Open instance folder' }),
+    button('', () => navigate('settings'), { class: 'icon-only', icon: 'settings', ariaLabel: 'Launcher settings', title: 'Launcher settings' }));
   $('#footer-status').textContent = state.runningInstanceId ? 'Minecraft is running' : state.busy ? 'Working on your game' : 'Ready when you are';
 }
 
@@ -175,61 +180,134 @@ function render() {
   if (!state) return;
   renderId += 1;
   renderShell();
-  const pages = { home: renderHome, instances: renderInstances, accounts: renderAccounts, friends: renderFriends, settings: renderSettings, discord: renderDiscord };
+  const pages = { home: renderHome, instances: renderInstances, builtin: renderBuiltin, accounts: renderAccounts, friends: renderFriends, settings: renderSettings, discord: renderDiscord };
   if (contentKinds[route]) renderContent(contentKinds[route]); else (pages[route] || renderHome)();
 }
 
 function renderHome() {
   const selected = instance();
-  const selectedAccount = account();
-  const running = Boolean(state.runningInstanceId);
-  const hero = element('section', { class: 'hero', 'aria-label': 'Minecraft Java Edition' },
-    element('img', { class: 'hero-landscape', src: '../assets/landscape.svg', alt: '' }), element('div', { class: 'hero-shade' }),
-    element('div', { class: 'hero-content' }, element('div', { class: 'hero-tag' }, element('span'), 'BUILT FOR YOUR NEXT ADVENTURE'), element('h1', {}, 'A world of', element('br'), 'possibilities.'), element('p', {}, 'Find your place. Build something incredible. Make Minecraft your own with INSANE CLIENT.'), element('div', { class: 'hero-bottom' }, element('span', { class: 'hero-chip' }, 'JAVA EDITION'), element('span', {}, 'Your next chapter starts here.'))),
-    element('img', { class: 'hero-monogram', src: '../assets/logo.svg', alt: '' }),
-    element('span', { class: 'hero-art-label' }, 'INSANE CLIENT · JAVA EDITION'));
-  let launchLabel = selected ? selected.status === 'ready' ? 'PLAY' : 'INSTALL & PLAY' : 'CREATE INSTANCE';
-  if (running) launchLabel = 'STOP GAME';
-  else if (busy()) launchLabel = 'GETTING READY…';
-  const launch = button(launchLabel, async event => {
-    if (running) return act('stopGame', {}, event.currentTarget);
-    if (!selected) return createInstanceDialog();
-    if (!selectedAccount || selectedAccount.requiresLogin) return accountDialog();
-    await act('launch', { id: selected.id }, event.currentTarget);
-  }, { class: `primary launch-button ${running ? 'running' : ''}`, icon: running ? 'stop' : selected ? 'play' : 'plus', disabled: busy() && !running });
-  const launchBar = element('section', { class: 'launch-bar', 'aria-label': 'Launch Minecraft' }, element('div', { class: 'game-icon' }, icon('cube', 25)), element('div', { class: 'launch-details' }, element('strong', {}, selected?.name || 'Make room for your first world'), element('small', {}, selected ? instanceLabel(selected) : 'Create a Minecraft instance to get started')), selected && button('', () => navigate('instances'), { class: 'icon-only', icon: 'down', ariaLabel: 'Choose an instance', title: 'Choose an instance' }), launch);
-  let hint = selectedAccount ? `Playing as ${selectedAccount.name}${selectedAccount.type === 'local' ? ' · local account' : ''}` : 'Add an account when you’re ready to play.';
-  if (selectedAccount?.requiresLogin) hint = 'Your account needs a fresh sign-in before you can play.';
-  const quickCards = element('div', { class: 'home-grid' },
-    feature('puzzle', 'Make it your Minecraft', 'Discover mods, textures, and shaders for your next world.', () => navigate('mods')),
-    feature('users', 'Better with friends', 'Share your single-player world with World Host.', () => navigate('friends')));
-  const libraryHeading = element('div', { class: 'section-heading' }, element('h2', {}, 'Your instances'), textButton('View all', () => navigate('instances'), 'arrow'));
-  const library = state.instances.length ? element('div', { class: 'home-instance-list' }, state.instances.slice(0, 3).map(item => element('button', { class: `instance-row ${item.id === selected?.id ? 'selected' : ''}`, type: 'button', disabled: busy(), onclick: event => act('selectInstance', { id: item.id }, event.currentTarget), 'aria-label': `Select ${item.name}` }, element('div', { class: 'game-icon' }, icon('cube', 20)), element('span', { class: 'row-body' }, element('strong', {}, item.name), element('small', {}, instanceLabel(item))), item.id === selected?.id ? badge('SELECTED') : icon('chevron', 15)))) : empty('Your adventure, your setup', 'Keep worlds, mods, and game versions together in their own instances.', button('Create your first instance', createInstanceDialog, { icon: 'plus', class: 'small' }), true);
-  main.replaceChildren(heading('Let’s play.', 'Good to have you here. Where will you go today?', null, 'WELCOME TO INSANE'), hero, launchBar, element('p', { class: 'launcher-hint' }, hint), element('div', { class: 'section-heading' }, element('span', { class: 'section-label' }, 'MORE WAYS TO PLAY')), quickCards, libraryHeading, library);
+  const library = element('section', { class: 'library-panel', 'aria-label': 'Your instances' },
+    element('div', { class: 'panel-heading' }, element('h2', {}, 'Your instances', element('span', { class: 'count' }, state.instances.length)), textButton('Manage', () => navigate('instances'), 'arrow')),
+    state.instances.length ? element('div', { class: 'home-instance-list' }, state.instances.map(item => instanceRow(item))) : empty('No instances yet', 'Install the built-in INSANE pack or create a Vanilla or Fabric instance.', button('New instance', createInstanceDialog, { icon: 'plus', class: 'small' }), true));
+  const tools = element('section', { class: 'content-tools', 'aria-label': 'Content tools' },
+    element('div', { class: 'panel-heading' }, element('h2', {}, 'Add-ons'), element('small', {}, selected ? `For ${selected.minecraft}` : 'Make it yours')),
+    element('div', { class: 'tool-grid' }, [['mods', 'puzzle', 'Mods'], ['resourcepacks', 'image', 'Resource packs'], ['shaders', 'sun', 'Shaders'], ['friends', 'users', 'Friends']].map(([target, symbol, label]) => button(label, () => navigate(target), { class: 'tool-tile', icon: symbol }))));
+  main.replaceChildren(heading('Launcher', 'Your instances, ready for the next session.', button('New instance', createInstanceDialog, { icon: 'plus', disabled: busy() })),
+    element('div', { class: 'launcher-layout' }, element('div', { class: 'library-column' }, library, presetCard(), tools), launchPanel()));
 }
 
-function feature(symbol, title, description, onClick) {
-  return element('button', { type: 'button', class: 'feature-card', onclick: onClick }, element('span', { class: 'feature-icon' }, icon(symbol, 21)), element('span', {}, element('h3', {}, title), element('p', {}, description)), element('span', { class: 'arrow' }, icon('arrow', 16)));
+function instanceRow(item, editable = false) {
+  const selected = item.id === state.selectedInstanceId;
+  const running = item.id === state.runningInstanceId;
+  const select = element('button', { class: 'instance-select', type: 'button', disabled: busy(), onclick: event => act('selectInstance', { id: item.id }, event.currentTarget), 'aria-label': `Select ${item.name}`, 'aria-pressed': String(selected) },
+    element('div', { class: `game-icon ${item.preset ? 'preset-icon' : ''}` }, item.preset ? element('img', { src: '../assets/logo.svg', alt: '' }) : icon('cube', 24)),
+    element('span', { class: 'row-body' }, element(editable ? 'h3' : 'strong', {}, item.name), element('small', {}, instanceLabel(item))),
+    running ? badge('RUNNING') : element('span', { class: `selection-radio ${selected ? 'checked' : ''}`, 'aria-hidden': 'true' }));
+  return element(editable ? 'article' : 'div', { class: `${editable ? 'instance-card' : 'instance-row'} ${selected ? 'selected' : ''}` }, select,
+    editable && element('div', { class: 'instance-actions' },
+      button('', () => renameDialog(item), { class: 'small icon-only', icon: 'edit', ariaLabel: `Rename ${item.name}`, title: 'Rename instance', disabled: busy() || running }),
+      button('', event => act('openFolder', { instanceId: item.id }, event.currentTarget), { class: 'small icon-only', icon: 'folder', ariaLabel: `Open ${item.name} folder`, title: 'Open instance folder' }),
+      button('', event => act('deleteInstance', { id: item.id }, event.currentTarget), { class: 'small icon-only danger', icon: 'trash', ariaLabel: `Delete ${item.name}`, title: 'Delete instance', disabled: busy() || running })));
+}
+
+function launchPanel() {
+  const selected = instance();
+  const selectedAccount = account();
+  const running = Boolean(state.runningInstanceId);
+  const launch = button(running ? 'Stop game' : busy() ? 'Working…' : selected ? 'Launch' : 'Create instance', async event => {
+    if (running) return act('stopGame', {}, event.currentTarget);
+    if (!selected) return createInstanceDialog();
+    if (!selectedAccount || selectedAccount.requiresLogin) return accountDialog(selectedAccount?.type);
+    await act('launch', { id: selected.id }, event.currentTarget);
+  }, { class: 'primary launch-button', icon: running ? 'stop' : selected ? 'play' : 'plus', disabled: busy() && !running });
+  const detail = (label, value) => element('div', {}, element('dt', {}, label), element('dd', {}, value));
+  return element('section', { class: 'launch-panel', 'aria-label': 'Selected instance' },
+    element('div', { class: 'panel-heading' }, element('span', { class: 'section-label' }, 'SELECTED INSTANCE'), selected && badge(selected.preset ? 'INSANE' : selected.loader === 'fabric' ? 'FABRIC' : 'VANILLA', !selected.preset)),
+    element('div', { class: 'selected-art' }, element('img', { src: '../assets/logo.svg', alt: 'INSANE CLIENT' }), element('span', {}, 'MINECRAFT: JAVA EDITION')),
+    element('div', { class: 'launch-details' }, element('h2', {}, selected?.name || 'Choose your Minecraft'), element('p', {}, selected ? selected.preset ? 'INSANE CLIENT preset' : 'Custom instance' : 'Keep every setup in its own space.')),
+    element('dl', { class: 'instance-specs' }, detail('Minecraft', selected?.minecraft || '—'), detail('Loader', selected ? selected.loader === 'fabric' ? `Fabric ${selected.loaderVersion || ''}` : 'Vanilla' : '—'), detail('Memory', `${(Number(state.settings.memoryMb) / 1024).toFixed(1)} GB`)),
+    element('div', { class: 'launch-bottom' }, selected && button('Manage add-ons', () => navigate('mods'), { icon: 'puzzle', class: 'wide subtle' }), launch,
+      element('p', { class: 'launcher-hint' }, selectedAccount?.requiresLogin ? 'Sign in again before launching.' : selectedAccount ? `Playing as ${selectedAccount.name}${selectedAccount.type === 'local' ? ' · local' : ''}` : 'Add an account when you launch.'),
+      selected?.status !== 'ready' && selected && element('p', { class: 'launch-preparation' }, 'First launch downloads Minecraft and prepares Java.')));
+}
+
+function presetCard() {
+  return element('section', { class: 'preset-card', 'aria-label': 'Built-in INSANE pack' },
+    element('div', { class: 'preset-card-copy' }, element('span', { class: 'section-label' }, 'BUILT-IN PACK'), element('h2', {}, 'INSANE CLIENT'), element('p', {}, 'PYES-based client · 1.21.11 · Fabric 0.19.2+')),
+    element('div', { class: 'preset-card-actions' }, button('Install INSANE CLIENT', () => installPreset(), { icon: 'download', class: 'primary small', disabled: busy() || Boolean(state.runningInstanceId) }), textButton('Pack details', () => navigate('builtin'), 'arrow')));
+}
+
+function presetCompatible(item) {
+  return Boolean(item && item.minecraft === '1.21.11' && item.loader === 'fabric' && compareVersion(item.loaderVersion || '0', '0.19.2') >= 0);
+}
+
+async function installPreset(instanceId) {
+  if (busy() || state.runningInstanceId) return;
+  presetInstall = { status: 'working', message: 'Preparing the INSANE CLIENT preset…', target: instanceId || null, result: null };
+  pending.add('installPreset');
+  if (route !== 'builtin') { route = 'builtin'; location.hash = 'builtin'; }
+  render();
+  handleEvent({ type: 'progress', message: presetInstall.message, progress: null });
+  try {
+    const result = await request('installPreset', instanceId ? { instanceId } : {});
+    presetInstall = { ...presetInstall, status: 'success', result, message: `Preset files verified in ${result.instance.name}.` };
+    handleEvent({ type: 'progress', message: presetInstall.message, progress: 1 });
+    toast(presetInstall.message);
+  } catch (error) {
+    presetInstall = { ...presetInstall, status: 'error', message: errorMessage(error) };
+    $('#activity-message').textContent = 'Preset installation failed. Retry from Built-in pack.';
+    $('#activity-progress').hidden = true;
+    $('#activity-percent').textContent = '';
+  } finally {
+    pending.delete('installPreset');
+    await refresh();
+  }
+}
+
+function renderBuiltin() {
+  const selected = instance();
+  const canUseSelected = presetCompatible(selected);
+  const installedInstance = state.instances.find(item => item.id === presetInstall.result?.instance?.id);
+  async function openInstalled(target) {
+    try {
+      await request('selectInstance', { id: installedInstance.id });
+      await refresh();
+      if (target === 'mods') { contentView = 'installed'; location.hash = 'mods'; }
+      else navigate('home');
+    } catch (error) { toast(errorMessage(error), true); }
+  }
+  const progress = element('div', { class: 'preset-status', 'aria-live': 'polite' });
+  if (presetInstall.status === 'working') progress.append(loading(presetInstall.message));
+  else if (presetInstall.status === 'error') progress.append(errorBox(new Error(presetInstall.message), () => installPreset(presetInstall.target)));
+  else if (presetInstall.status === 'success' && installedInstance) progress.append(element('div', { class: 'success-box', role: 'status' }, icon('check', 20), element('div', {}, element('strong', {}, presetInstall.message), element('p', {}, 'Client and Fabric API were verified. Launch checks them again and prepares Minecraft and Java when needed.'))), button('View installed mods', () => openInstalled('mods'), { icon: 'puzzle', disabled: busy() }), button('Go to launcher', () => openInstalled('home'), { icon: 'play', class: 'primary', disabled: busy() }));
+  main.replaceChildren(heading('Built-in pack', 'The existing INSANE CLIENT preset, available directly in your launcher.'),
+    element('div', { class: 'pack-layout' }, element('section', { class: 'pack-panel' },
+      element('div', { class: 'pack-title' }, element('div', { class: 'pack-logo' }, element('img', { src: '../assets/logo.svg', alt: '' })), element('div', {}, badge('INCLUDED WITH INSANE'), element('h2', {}, 'INSANE CLIENT'), element('p', {}, 'The original PYES-based client preset.'))),
+      element('div', { class: 'pack-tags' }, badge('Minecraft 1.21.11', true), badge('Fabric 0.19.2+', true), badge('Client 1.1.2', true)),
+      element('p', { class: 'pack-description' }, 'Install the bundled INSANE client and its required Fabric API into a dedicated instance. The installer checks the files before marking the operation complete.'),
+      element('ul', { class: 'pack-contents' }, element('li', {}, icon('puzzle', 18), element('div', {}, element('strong', {}, 'INSANE CLIENT'), element('small', {}, 'Bundled PYES-based client · version 1.1.2'))), element('li', {}, icon('cube', 18), element('div', {}, element('strong', {}, 'Fabric API'), element('small', {}, 'Verified download · internet required')))),
+      notice('Install the preset without an account. An account is needed to launch; Minecraft and Java are prepared on first launch.'), progress),
+    element('section', { class: 'pack-install-panel' }, element('h2', {}, 'Install preset'), element('p', {}, 'Create or reuse the dedicated INSANE instance.'),
+      button('Install INSANE CLIENT', () => installPreset(), { class: 'primary wide', icon: 'download', disabled: busy() || Boolean(state.runningInstanceId) }),
+      element('div', { class: 'pack-target' }, element('span', { class: 'section-label' }, 'OR USE YOUR SELECTED INSTANCE'), instanceSelect(event => act('selectInstance', { id: event.target.value }, event.target)),
+        element('p', { class: 'field-hint' }, canUseSelected ? `${selected.name} is compatible with this preset.` : 'Requires Minecraft 1.21.11 and Fabric 0.19.2 or newer.'),
+        button('Install into selected instance', () => installPreset(selected.id), { class: 'wide', icon: 'download', disabled: !canUseSelected || busy() || Boolean(state.runningInstanceId) })),
+      element('p', { class: 'field-hint' }, 'Other Minecraft versions remain available through custom Vanilla and Fabric instances.'))));
 }
 
 function renderInstances() {
-  main.replaceChildren(heading('Your instances', 'A home for every version, mod collection, and adventure.', button('New instance', createInstanceDialog, { icon: 'plus', class: 'primary', disabled: busy() })));
-  if (!state.instances.length) {
-    main.append(empty('Every adventure starts somewhere', 'Create an instance with vanilla Minecraft, Fabric, or the INSANE CLIENT preset for Minecraft 1.21.11.', button('Create instance', createInstanceDialog, { class: 'primary', icon: 'plus' })));
-    return;
+  const list = element('div', { class: 'instance-grid' });
+  const tabs = element('div', { class: 'tabs instance-tabs', role: 'tablist', 'aria-label': 'Instance type' });
+  function draw() {
+    const items = state.instances.filter(item => instanceFilter === 'all' || item.loader === instanceFilter);
+    list.replaceChildren(...items.map(item => instanceRow(item, true)));
+    if (!items.length) list.append(empty('No instances here yet', 'Create a custom setup or install the built-in INSANE pack.', button('Create instance', createInstanceDialog, { icon: 'plus' }), true));
+    for (const tab of tabs.children) { tab.classList.toggle('active', tab.dataset.filter === instanceFilter); tab.setAttribute('aria-selected', String(tab.dataset.filter === instanceFilter)); }
   }
-  main.append(element('div', { class: 'instance-grid' }, state.instances.map(item => {
-    const selected = item.id === state.selectedInstanceId;
-    const running = item.id === state.runningInstanceId;
-    return element('article', { class: `instance-card ${selected ? 'selected' : ''}` },
-      element('div', { class: 'instance-art' }, element('img', { src: '../assets/logo.svg', alt: '' }), (selected || running) && badge(running ? 'RUNNING' : 'SELECTED')),
-      element('div', { class: 'instance-body' }, element('h3', {}, item.name), element('div', { class: 'instance-meta' }, element('span', {}, item.minecraft), element('span', {}, '·'), element('span', {}, item.loader === 'fabric' ? 'Fabric' : 'Vanilla'), item.preset && badge('INSANE')),
-        element('span', { class: 'instance-date' }, item.lastPlayed ? `Last played ${dateLabel(item.lastPlayed)}` : 'Ready for your first adventure'),
-        element('div', { class: 'instance-actions' }, button(selected ? 'Selected' : 'Select', event => act('selectInstance', { id: item.id }, event.currentTarget), { class: 'small', icon: selected ? 'check' : 'play', disabled: selected || busy() }),
-          button('', () => renameDialog(item), { class: 'small icon-only', icon: 'edit', ariaLabel: `Rename ${item.name}`, title: 'Rename instance', disabled: busy() || running }),
-          button('', event => act('openFolder', { instanceId: item.id }, event.currentTarget), { class: 'small icon-only', icon: 'folder', ariaLabel: `Open ${item.name} folder`, title: 'Open instance folder' }),
-          button('', event => act('deleteInstance', { id: item.id }, event.currentTarget), { class: 'small icon-only danger', icon: 'trash', ariaLabel: `Delete ${item.name}`, title: 'Delete instance', disabled: busy() || running }))));
-  })));
+  for (const [key, label] of [['all', 'All'], ['vanilla', 'Vanilla'], ['fabric', 'Fabric']]) tabs.append(element('button', { class: 'tab', type: 'button', role: 'tab', 'data-filter': key, onclick: () => { instanceFilter = key; draw(); } }, label));
+  draw();
+  main.replaceChildren(heading('Instances', 'Switch versions. Keep worlds and add-ons separate.', button('New instance', createInstanceDialog, { icon: 'plus', class: 'primary', disabled: busy() })),
+    element('div', { class: 'launcher-layout' }, element('div', { class: 'library-column' }, presetCard(), tabs, list), launchPanel()));
 }
 
 function modal(title, description) {
@@ -338,7 +416,7 @@ async function createInstanceDialog() {
     try {
       await request('createInstance', { name: name.value.trim(), minecraft: version.value, loader: loader.value, loaderVersion: loader.value === 'fabric' ? loaderVersion.value : undefined, preset });
       dialog.close();
-      toast('Your instance is ready. Install and play when you’re ready.');
+      toast(preset ? 'Preset instance created. Use Built-in pack to install now, or Launch to prepare everything.' : 'Instance created. Launch to download and prepare Minecraft.');
       await refresh();
     } catch (error) { failures.replaceChildren(errorBox(error)); }
     finally { submitting = false; setReady(); }
@@ -648,6 +726,11 @@ function handleEvent(event) {
   } else if (event.type === 'progress') {
     $('#activity').hidden = false;
     $('#activity-message').textContent = event.message || 'Working…';
+    if (presetInstall.status === 'working') {
+      presetInstall.message = event.message || 'Installing preset…';
+      const status = $('.preset-status');
+      if (status) status.replaceChildren(loading(presetInstall.message));
+    }
     const value = Number(event.progress);
     const determinate = event.progress != null && Number.isFinite(value);
     const percent = determinate ? Math.max(0, Math.min(100, value <= 1 ? value * 100 : value)) : null;
@@ -662,12 +745,11 @@ function handleEvent(event) {
   }
 }
 
-const primaryNav = [['home', 'play'], ['instances', 'grid'], ['mods', 'puzzle'], ['resourcepacks', 'image'], ['shaders', 'sun'], ['friends', 'users']];
+const primaryNav = [['home', 'play'], ['instances', 'grid'], ['builtin', 'download'], ['mods', 'puzzle'], ['resourcepacks', 'image'], ['shaders', 'sun'], ['friends', 'users']];
 const secondaryNav = [['accounts', 'user'], ['settings', 'settings'], ['discord', 'discord']];
 for (const [target, entries] of [['#navigation', primaryNav], ['#secondary-navigation', secondaryNav]]) {
   for (const [key, symbol] of entries) $(target).append(element('button', { type: 'button', class: 'nav-item', 'data-route': key, onclick: () => navigate(key) }, icon(symbol), routes[key]));
 }
-$('#sidebar-account').addEventListener('click', () => state?.accounts.length ? navigate('accounts') : accountDialog());
 $('#top-account').addEventListener('click', () => state?.accounts.length ? navigate('accounts') : accountDialog());
 $('#logs-toggle').addEventListener('click', () => {
   const logs = $('#activity-logs'); logs.hidden = !logs.hidden;
@@ -675,6 +757,6 @@ $('#logs-toggle').addEventListener('click', () => {
   $('#logs-toggle').setAttribute('aria-expanded', String(!logs.hidden));
   if (!logs.hidden) logs.scrollTop = logs.scrollHeight;
 });
-window.addEventListener('hashchange', () => { route = validRoute(); if (state) render(); window.scrollTo({ top: 0, behavior: 'instant' }); });
+window.addEventListener('hashchange', () => { route = validRoute(); if (state) render(); main.scrollTo({ top: 0, behavior: 'instant' }); });
 if (bridge?.onEvent) bridge.onEvent(handleEvent);
 refresh();

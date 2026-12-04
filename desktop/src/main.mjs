@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
-import { StateStore } from './store.mjs';
+import { StateStore, validateInstance } from './store.mjs';
 import { AccountService } from './accounts.mjs';
 import { GameEngine } from './engine.mjs';
 import { ContentService } from './content.mjs';
@@ -137,6 +137,29 @@ const actions = {
       if (!loaders.some(l => l.version === p.loaderVersion)) throw new Error('Choose a compatible Fabric loader.');
     }
     assertIdle(); return store.create(p);
+  },
+  installPreset: p => {
+    assertIdle();
+    const state = store.state();
+    const existing = p.instanceId ? store.instance(p.instanceId)
+      : state.instances.find(i => i.id === state.selectedInstanceId && i.preset)
+        ?? state.instances.find(i => i.preset);
+    let instance = existing ? writableInstance(existing.id) : null;
+    if (instance) validateInstance({ ...instance, preset: true });
+    return work(async () => {
+      if (!instance) {
+        const versions = await engine.versions();
+        if (!versions.some(v => v.id === '1.21.11')) throw new Error('Minecraft 1.21.11 is unavailable. Check your connection and retry.');
+        const loaders = await engine.fabricLoaders('1.21.11');
+        if (!loaders.some(l => l.version === '0.19.2')) throw new Error('Fabric 0.19.2 is unavailable. Check your connection and retry.');
+        // Keep a failed setup discoverable so Retry reuses it, preserving worlds.
+        instance = store.create({ name: 'INSANE CLIENT 1.21.11', minecraft: '1.21.11', loader: 'fabric', loaderVersion: '0.19.2', preset: true });
+      }
+      const result = await content.installPreset({ ...instance, preset: true });
+      if (!instance.preset) instance = store.update(instance.id, { preset: true });
+      store.select(instance.id);
+      return { ...result, instance };
+    });
   },
   selectInstance: p => { assertIdle(); store.select(p.id); },
   renameInstance: p => { writableInstance(p.id); return store.update(p.id, { name: p.name }); },

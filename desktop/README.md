@@ -6,9 +6,15 @@
 
 A Minecraft Java launcher for **Windows 10/11, Linux and macOS**, with a dark Minecraft-inspired interface and separate game instances. Desktop is an independent application; it keeps the existing [Android launcher](../README.md) and its releases intact.
 
-The desktop layout uses compact client-style navigation, dark panels, emerald highlights and a prominent Play button, with the original INSANE IC logo.
+The desktop layout takes inspiration from Hyper Launcher's compact landscape interface: an account toolbar, instance list, add-on tools and a selected-instance Launch panel, with INSANE's own IC logo and dark theme.
 
-**1.0.0 preview** · [Desktop releases](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.0.0) · [INSANE Discord](https://discord.gg/kuKFvZFka) · [Report a problem](https://github.com/insaneprinceyt/INSANE_CLIENT/issues)
+**1.1.0 preview** · [Desktop releases](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.1.0) · [INSANE Discord](https://discord.gg/kuKFvZFka) · [Report a problem](https://github.com/insaneprinceyt/INSANE_CLIENT/issues)
+
+New in 1.1.0: install or verify the built-in INSANE CLIENT preset directly from Home, Instances or **Built-in pack**, before adding an account. Setup reuses an existing preset instance, and a failed download can be retried without creating another instance. Updating from desktop 1.0.0 keeps the same application identity and data directory.
+
+![Desktop 1.1.0 dashboard with sample instances](docs/screenshots/desktop-1.1.png)
+
+*The desktop interface with sample instances used during UI verification.*
 
 ## Choose a download
 
@@ -33,7 +39,7 @@ For Windows, run the installer. For macOS, open the DMG and copy INSANE CLIENT t
 | Accounts | Local profiles and Ely.by sign-in; Microsoft device-code sign-in when the publisher configures its own application ID. |
 | Add-ons | Browse popular Modrinth mods, resource packs and shaders without entering a search; choose a compatible release and resolve required dependencies. |
 | Installed files | Import, enable, disable and remove instance add-ons, and open their folders. |
-| INSANE CLIENT preset | Optional bundled client with a verified Fabric API, for Minecraft **1.21.11 + Fabric 0.19.2 or newer**. |
+| INSANE CLIENT preset | Direct install/check action for the bundled client and a verified Fabric API download, for Minecraft **1.21.11 + Fabric 0.19.2 or newer**. |
 | Friends | Check availability and install compatible World Host into a separate Fabric instance; friends and world joining happen inside Minecraft. |
 | Appearance | Dark, light and system themes, INSANE branding and a landscape desktop layout. |
 | Troubleshooting | Download progress, game logs, Java selection, memory controls and folder shortcuts. |
@@ -42,10 +48,10 @@ The desktop application currently supports **Vanilla and Fabric**. Forge, NeoFor
 
 ## First launch
 
-1. Open **Accounts** and add an account.
-2. Open **Instances → Create instance**, choose a Minecraft version, then Vanilla or Fabric.
-3. To use the bundled client, choose **INSANE preset** for **1.21.11**. Choose **Custom setup** for regular Vanilla/Fabric on other versions.
-4. Select the instance in **Play** and launch. The launcher prepares verified game files and a matching Java runtime.
+1. Choose **Install INSANE CLIENT** on Home or Instances, or open **Built-in pack**. Install the **1.21.11** preset; no account is needed for this setup step. The client is bundled, while Fabric API needs an internet download. Use Retry if setup fails.
+2. For another Minecraft version, use **Instances → Create instance** and choose a regular Vanilla/Fabric setup. You can also install the preset into a compatible existing Fabric instance.
+3. Open **Accounts** and add an account before playing.
+4. Select your instance and choose **Launch**. The launcher prepares verified Minecraft files and a matching Java runtime; installing the preset alone does not download the whole game.
 5. Open **Mods**, **Resource packs** or **Shaders** to browse the catalog or manage installed files for that instance.
 
 Local accounts are for offline play and servers that accept them. They do not grant Minecraft ownership, official authenticated multiplayer, or World Host access. Account restrictions imposed by Microsoft or Ely.by remain in effect.
@@ -119,7 +125,7 @@ On headless Linux, install Playwright's system dependencies with `npx playwright
 
 Fresh Linux verification on **3 December 2026** installed official **1.21.11 Vanilla and Fabric 0.19.2**, downloaded and executed Java 21, checked **69 libraries and 4,593 assets**, and passed the real launch preparation/argument checks. Engine/runtime tests passed **17/17**. This evidence does **not** establish graphical gameplay, Microsoft/Ely.by live-account sign-in or two-player World Host joining on Windows, Linux or macOS; those need real-account/device testing.
 
-The integrated suite passed **84 service/boundary tests and 92 UI checks**. Linux source and packaged Electron startup checks also passed. See the [verification report and live download evidence](docs/VERIFICATION.md).
+Desktop 1.1.0 passed **98 service/boundary tests and 151 UI checks**. A live Electron check installed both preset files without an account, then reused the instance and verified both existing files on retry. To repeat this network-dependent check, set `INSANE_TEST_INSTALL_PRESET=1` when running `npm run test:electron`; the normal smoke check does not download content. See the [verification report and live download evidence](docs/VERIFICATION.md).
 
 ### GitHub builds and releases
 

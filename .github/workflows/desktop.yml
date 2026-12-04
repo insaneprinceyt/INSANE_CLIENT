@@ -197,7 +197,9 @@ jobs:
           cat > desktop-release-notes.md <<'NOTES'
           INSANE CLIENT desktop preview for Windows x64, Linux x64, and macOS Intel / Apple Silicon.
 
-          Includes isolated Vanilla/Fabric instances, verified game and Java downloads, local and Ely.by accounts, Modrinth mods/resource packs/shaders, and the optional Minecraft 1.21.11 INSANE CLIENT preset.
+          New in 1.1.0: a Hyper Launcher-inspired compact landscape dashboard, account toolbar, instance list and selected-instance Launch panel with INSANE branding. Install/check the built-in Minecraft 1.21.11 INSANE CLIENT preset directly from Home, Instances or Built-in pack, before adding an account. Retry reuses the same preset instance. Existing desktop 1.0.0 data uses the same application identity and directory.
+
+          Includes isolated Vanilla/Fabric instances, verified game and Java downloads, local and Ely.by accounts, and Modrinth mods/resource packs/shaders. The client JAR is bundled; its verified Fabric API needs a download. Minecraft and Java are prepared when you launch the instance.
 
           Microsoft sign-in requires the publisher's registered public application client ID. It is disabled in builds without that configuration. Friends uses compatible World Host releases and requires Microsoft Minecraft ownership; the current 1.21.11 client preset has no compatible World Host build.
 
