@@ -63,6 +63,7 @@ val hyperVersionNumber = localProperties.getProperty("VERSION_NUMBER")
 val hyperVersionSuffix = localProperties.getProperty("VERSION_NAME")
     ?: (project.findProperty("VERSION_NAME")?.toString() ?: "saturn")
 
+val redPreview = providers.gradleProperty("redPreview").orNull == "true"
 val isBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 
 configure<com.android.build.api.dsl.ApplicationExtension> {
@@ -135,14 +136,15 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
 
     buildTypes {
         getByName("debug") {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = if (redPreview) ".red" else ".debug"
+            if (redPreview) versionNameSuffix = "-red"
             isMinifyEnabled = false
             //noinspection NotShrinkingResources
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
-            resValue("string", "application_package", "com.insaneclient.launcher.debug")
-            resValue("string", "storageProviderAuthorities", "com.insaneclient.launcher.scoped.gamefolder.debug")
+            resValue("string", "application_package", if (redPreview) "com.insaneclient.launcher.red" else "com.insaneclient.launcher.debug")
+            resValue("string", "storageProviderAuthorities", if (redPreview) "com.insaneclient.launcher.scoped.gamefolder.red" else "com.insaneclient.launcher.scoped.gamefolder.debug")
         }
         create("proguard") {
             initWith(getByName("debug"))
