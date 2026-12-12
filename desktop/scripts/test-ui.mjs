@@ -196,7 +196,7 @@ try {
   assert.equal(await page.locator('.instance-card').count(), 1); checks++;
   await page.getByRole('tab', { name: 'All', exact: true }).click();
   await navigate('builtin');
-  await page.getByLabel('Selected instance', { exact: true }).selectOption('00000000-0000-4000-8000-000000000002');
+  await page.getByRole('combobox', { name: 'Selected instance', exact: true }).selectOption('00000000-0000-4000-8000-000000000002');
   await page.waitForFunction(() => window.__ui.state.selectedInstanceId.endsWith('0002'));
   await page.waitForFunction(() => document.querySelector('.pack-target select')?.value.endsWith('0002'));
   assert.equal(await page.getByRole('button', { name: 'Install into selected instance', exact: true }).isDisabled(), true); checks++;
@@ -204,7 +204,7 @@ try {
   await visible(page.getByRole('checkbox', { name: 'Enable insane-client-1.1.2.jar', exact: true }));
   assert.equal((await lastCall('listContent')).input.instanceId, '00000000-0000-4000-8000-000000000001'); checks++;
   await navigate('builtin');
-  await page.getByLabel('Selected instance', { exact: true }).selectOption('00000000-0000-4000-8000-000000000004');
+  await page.getByRole('combobox', { name: 'Selected instance', exact: true }).selectOption('00000000-0000-4000-8000-000000000004');
   await page.waitForFunction(() => window.__ui.state.selectedInstanceId.endsWith('0004'));
   await page.getByRole('button', { name: 'Install into selected instance', exact: true }).click();
   await visible(page.getByText('Preset files verified in INSANE world.', { exact: true }).first());
