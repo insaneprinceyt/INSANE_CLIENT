@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/v2.2.4/INSANE-CLIENT-2.2.4-android.apk"><strong>Download APK</strong></a>
+  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/v2.2.4/INSANE-CLIENT-2.2.4-android.apk"><strong>Download Classic APK</strong></a>
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.2.1"><strong>Desktop preview</strong></a>
   · <a href="https://insane.insanehost.qzz.io/android">Website</a>
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/v2.2.4">Release & checksums</a>
@@ -37,7 +37,7 @@ Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See t
 
 ## Android features
 
-Android **2.2.5 / code 22 source changes** improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). The published APK remains **2.2.4**. An update APK requires the original signing key; these source changes are not yet available in that download. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
+Android **2.2.5 Red / code 22 changes** improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). [Download Android Red](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.5) for the red and black interface. This signed preview installs separately. Keep Classic 2.2.4 installed for your worlds and settings. Device testing is pending. An in-place Classic update requires the original signing key. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
 
 Full-client and Friends compatibility depends on matching upstream builds. See the [checked version support](docs/COMPATIBILITY.md); the current INSANE client and World Host do not yet share a supported Minecraft version.
 
