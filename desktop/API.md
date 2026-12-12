@@ -1,4 +1,4 @@
-# Desktop implementation contract (1.1.0)
+# Desktop implementation contract (1.2.0)
 
 Targets: Windows x64, Linux x64, macOS x64 and arm64. Dark INSANE branding with a compact Hyper Launcher-inspired desktop layout. Real game install/launch, no simulated downloads. Android source/releases remain independent. No private Android signing key is needed for desktop; initial desktop packages have no publisher signing/notarization. Preserve upstream notices. Client preset still supports only1.21.11; do not fake broader mod compatibility.
 
@@ -7,6 +7,8 @@ Targets: Windows x64, Linux x64, macOS x64 and arm64. Dark INSANE branding with 
 `window.insane.request(action, payload={})` returns a Promise; rejects with a readable Error. `window.insane.onEvent(handler)` returns an unsubscribe function. No Node APIs in renderer. Events: `{type:'progress',message,progress:number|null,instanceId?}`, `{type:'state'}`, `{type:'game',running,instanceId}`, `{type:'log',line}`. Logs never contain auth tokens.
 
 Microsoft login also emits `{type:'auth',status:'success'|'error'|'cancelled',message}`. Public accounts may include `requiresLogin:true` when persisted credentials are unavailable; the UI must request a fresh login and must not treat an unrelated state event as successful authentication.
+
+When a game stops, the `game` event also includes `reason:'exited'|'stopped'|'error'`, `exitCode:number|null`, `signal:string|null`, and an optional redacted `message`. `stopped` means a confirmed launcher Stop/Quit signal; `error` reports a process error. An `exited` event with a nonzero code or a signal is an unexpected exit. Prepare/download failures reject `launch` before a game starts. The renderer must clear its progress state, show a readable failure and allow a deliberate retry without auto-launching.
 
 State from `state`: `{app:{name,version,platform,arch,discord,microsoftConfigured},settings:{javaPath,memoryMb,showSnapshots,theme},accounts:[{id,type:'local'|'ely'|'microsoft',name,uuid}],selectedAccountId,instances:[{id,name,minecraft,loader:'vanilla'|'fabric',loaderVersion:null|string,preset:boolean,status:'created'|'ready',createdAt,lastPlayed}],selectedInstanceId,busy:boolean,runningInstanceId:null|string}`.
 

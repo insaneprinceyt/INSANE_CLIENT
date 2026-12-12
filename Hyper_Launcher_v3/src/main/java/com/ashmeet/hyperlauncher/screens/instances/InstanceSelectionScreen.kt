@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
@@ -51,10 +52,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ashmeet.hyperlauncher.activity.PojavApplication
 import com.ashmeet.hyperlauncher.components.HyperSearchBar
 import com.ashmeet.hyperlauncher.components.button.MineButton
 import com.ashmeet.hyperlauncher.components.layout.ScreenLayout
@@ -65,6 +66,13 @@ import com.google.gson.Gson
 import com.ashmeet.hyperbackend.instances.DisplayInstance
 import com.ashmeet.hyperbackend.instances.Instances
 import java.io.File
+import com.ashmeet.hyperlauncher.utils.InstanceBrowser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import net.ashmeet.hyperlauncher.R
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -83,32 +91,35 @@ fun InstanceSelectionScreen(
     var isLoading by remember { mutableStateOf(true) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
-    val loadInstances = {
-        isLoading = true
-        PojavApplication.sExecutorService.execute {
-            try {
-                val loaded = Instances.loadDisplay()
-                val selectedInst = if (loaded.selectedIndex >= 0 && loaded.selectedIndex < loaded.list.size) loaded.list[loaded.selectedIndex] else null
-                val sortedList = loaded.list.sortedWith(compareByDescending<DisplayInstance> { it.isPinned }.thenBy { it.name })
-                instances = sortedList
-                selectedIndex = if (selectedInst != null) sortedList.indexOf(selectedInst) else -1
-                isLoading = false
-            } catch (e: Exception) {
-                e.printStackTrace()
-                isLoading = false
-            }
-        }
-    }
+    var loadFailed by remember { mutableStateOf(false) }
 
     LaunchedEffect(refreshKey) {
-        loadInstances()
+        isLoading = true
+        loadFailed = false
+        try {
+            val (sortedList, selectedRoot) = withContext(Dispatchers.IO) {
+                val loaded = Instances.loadDisplay()
+                val selected = loaded.list.getOrNull(loaded.selectedIndex)?.mInstanceRoot
+                loaded.list.sortedWith(compareByDescending<DisplayInstance> { it.isPinned }.thenBy { it.name }) to selected
+            }
+            instances = sortedList
+            selectedIndex = sortedList.indexOfFirst { it.mInstanceRoot == selectedRoot }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Preserve the last successful list and selection when storage cannot be read.
+            loadFailed = true
+        } finally {
+            if (currentCoroutineContext().isActive) isLoading = false
+        }
     }
 
     InstanceSelectionContent(
         instances = instances,
         selectedIndex = selectedIndex,
         isLoading = isLoading,
-        onRefresh = { loadInstances() },
+        loadFailed = loadFailed,
+        onRefresh = { refreshKey++ },
         onBack = onBack,
         onCreateNew = onCreateNew,
         onImportModpack = onImportModpack,
@@ -134,6 +145,7 @@ private fun InstanceSelectionContent(
     instances: List<DisplayInstance>,
     selectedIndex: Int,
     isLoading: Boolean,
+    loadFailed: Boolean = false,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onCreateNew: () -> Unit,
@@ -171,8 +183,7 @@ private fun InstanceSelectionContent(
             2 -> instances.filter { !isVanilla(it.versionId) }
             else -> instances
         }
-        if (searchQuery.isBlank()) base
-        else base.filter { it.name.contains(searchQuery, ignoreCase = true) }
+        base.filter { InstanceBrowser.matches(it.name, it.versionId, searchQuery) }
     }
 
     ScreenLayout(
@@ -242,7 +253,7 @@ private fun InstanceSelectionContent(
                         HyperSearchBar(
                             state = searchTextFieldState,
                             modifier = Modifier.fillMaxWidth(),
-                            label = "Search instances...",
+                            label = stringResource(R.string.instance_search_name_version),
                             focusRequester = focusRequester,
                             interactionSource = interactionSource,
                             onSearchAction = {
@@ -289,21 +300,35 @@ private fun InstanceSelectionContent(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LoadingIndicator()
             }
+        } else if (loadFailed) {
+            Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.instance_list_load_failed), color = MaterialTheme.colorScheme.error)
+                    Button(onClick = onRefresh) { Text(stringResource(R.string.global_retry)) }
+                }
+            }
         } else if (filteredInstances.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = translatedText("instance not found"),
+                        text = stringResource(if (instances.isEmpty()) R.string.instance_list_empty else R.string.instance_search_no_matches),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(24.dp))
-                    MineButton(
-                        text = translatedText("Create"),
-                        onClick = onCreateNew,
-                        icon = rememberVectorPainter(Icons.Rounded.Add),
-                        tintIcon = true
-                    )
+                    if (instances.isEmpty()) {
+                        MineButton(
+                            text = translatedText("Create"),
+                            onClick = onCreateNew,
+                            icon = rememberVectorPainter(Icons.Rounded.Add),
+                            tintIcon = true
+                        )
+                    } else {
+                        Button(onClick = {
+                            searchTextFieldState.edit { replace(0, length, "") }
+                            selectedTab = 0
+                        }) { Text(stringResource(R.string.instance_clear_filters)) }
+                    }
                 }
             }
         } else {

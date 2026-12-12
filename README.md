@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/v2.2.4/INSANE-CLIENT-2.2.4-android.apk"><strong>Download APK</strong></a>
-  · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.1.0"><strong>Desktop preview</strong></a>
+  · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.2.0"><strong>Desktop preview</strong></a>
   · <a href="https://insane.insanehost.qzz.io/android">Website</a>
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/v2.2.4">Release & checksums</a>
   · <a href="#build-from-source">Build from source</a>
@@ -31,13 +31,13 @@
 
 ## Desktop: Windows, Linux and macOS
 
-The **1.1.0 desktop preview** adds a Hyper Launcher-inspired landscape dashboard and a direct **Install INSANE CLIENT** action for the existing built-in preset. Install/check the client and matching Fabric API before adding an account, and retry downloads in the same instance. It also includes isolated Vanilla/Fabric instances, verified Minecraft and Java downloads, local/Ely.by accounts, and Modrinth mods/resource packs/shaders, with INSANE's own branding.
+The **1.2.0 desktop preview** adds instance search and sorting, search and enabled/disabled filters for installed add-ons, and clearer launch errors with logs and a deliberate retry. It retains the Hyper Launcher-inspired landscape dashboard and direct **Install INSANE CLIENT** setup, isolated Vanilla/Fabric instances, verified Minecraft and Java downloads, local/Ely.by accounts, and Modrinth mods/resource packs/shaders.
 
 Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See the [desktop README](desktop/README.md) for downloads, setup, source builds and compatibility. Microsoft sign-in needs the publisher's own application ID; Friends needs a compatible World Host release and Microsoft Minecraft ownership. The bundled client supports **1.21.11**, rather than every game version. Desktop packages are preview builds without publisher signing/notarization; actual graphical gameplay still needs device testing.
 
 ## Android features
 
-The upcoming source changes point the launcher and client Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). The published APK is still **2.2.4**; these changes are not yet available as an update APK.
+Android **2.2.5 / code 22 source changes** improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). The published APK remains **2.2.4**. An update APK requires the original signing key; these source changes are not yet available in that download. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
 
 Full-client and Friends compatibility depends on matching upstream builds. See the [checked version support](docs/COMPATIBILITY.md); the current INSANE client and World Host do not yet share a supported Minecraft version.
 

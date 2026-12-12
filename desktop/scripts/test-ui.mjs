@@ -39,7 +39,7 @@ try {
     const calls = [];
     const files = new Map();
     const state = {
-      app: { name: 'INSANE CLIENT', version: '1.1.0', platform: 'linux', arch: 'x64', discord: 'https://discord.gg/kuKFvZFka', microsoftConfigured: false },
+      app: { name: 'INSANE CLIENT', version: '1.2.0', platform: 'linux', arch: 'x64', discord: 'https://discord.gg/kuKFvZFka', microsoftConfigured: false },
       settings: { javaPath: '', memoryMb: 4096, showSnapshots: false, theme: 'dark' },
       accounts: [], selectedAccountId: null, instances: [], selectedInstanceId: null, busy: false, runningInstanceId: null
     };
@@ -103,8 +103,8 @@ try {
           case 'loginMicrosoft': return { userCode: 'TEST-CODE', verificationUri: 'https://microsoft.com/link', expiresIn: 900 };
           case 'cancelLogin': return;
           case 'openDiscord': return;
-          case 'launch': state.runningInstanceId = input.id; emit({ type: 'game', running: true, instanceId: input.id }); return;
-          case 'stopGame': state.runningInstanceId = null; emit({ type: 'game', running: false, instanceId: null }); return;
+          case 'launch': if (window.__ui.failLaunch) { emit({ type: 'progress', message: 'Preparing Java', progress: null }); throw new Error('Java download failed. Check your connection.'); } state.runningInstanceId = input.id; emit({ type: 'game', running: true, instanceId: input.id }); return;
+          case 'stopGame': state.runningInstanceId = null; emit({ type: 'game', running: false, instanceId: null, reason: 'stopped', exitCode: null, signal: 'SIGTERM' }); return;
           default: throw new Error(`Unimplemented UI fixture action: ${action}`);
         }
       }
@@ -169,6 +169,27 @@ try {
   await createInstance('Fabric world', 'fabric', '1.21.1');
   await createInstance('INSANE world', 'fabric', '1.21.11', true);
   assert.equal(await page.locator('.instance-card').count(), 4); checks++;
+  const instanceSearch = page.getByRole('searchbox', { name: 'Search instances', exact: true });
+  await instanceSearch.pressSequentially('vanilla');
+  assert.equal(await instanceSearch.evaluate(node => document.activeElement === node), true); checks++;
+  assert.equal(await instanceSearch.inputValue(), 'vanilla'); checks++;
+  assert.equal(await page.locator('.instance-card').count(), 1); checks++;
+  await visible(page.getByText('1 of 4 instances', { exact: true }));
+  assert.equal(await page.evaluate(() => window.__ui.state.selectedInstanceId), '00000000-0000-4000-8000-000000000004'); checks++;
+  await instanceSearch.fill('1.21.11');
+  assert.equal(await page.locator('.instance-card').count(), 2); checks++;
+  await page.getByRole('tab', { name: 'Vanilla', exact: true }).click();
+  await visible(page.getByRole('heading', { name: 'No matching instances', exact: true }));
+  await page.getByRole('button', { name: 'Clear instance filters', exact: true }).first().click();
+  assert.equal(await instanceSearch.inputValue(), ''); checks++;
+  assert.equal(await page.locator('.instance-card').count(), 4); checks++;
+  await page.getByRole('combobox', { name: 'Sort instances', exact: true }).selectOption('name');
+  assert.deepEqual(await page.locator('.instance-card h3').allTextContents(), ['Fabric world', 'INSANE CLIENT', 'INSANE world', 'Vanilla world']); checks++;
+  await page.evaluate(() => { window.__ui.state.instances[1].lastPlayed = '2026-12-05T01:00:00Z'; window.__ui.state.instances[2].lastPlayed = '2026-12-04T01:00:00Z'; window.__ui.emit({ type: 'state' }); });
+  await page.waitForFunction(() => document.querySelector('.instance-card h3')?.textContent === 'Fabric world');
+  await page.getByRole('combobox', { name: 'Sort instances', exact: true }).selectOption('recent');
+  await visible(page.locator('.instance-card').first().getByRole('heading', { name: 'Vanilla world', exact: true }));
+
 
   // Compatibility is visible and success links retain their original target.
   await page.getByRole('tab', { name: 'Vanilla', exact: true }).click();
@@ -205,8 +226,34 @@ try {
     const filename = `${kind}-fixture.${kind === 'mod' ? 'jar' : 'zip'}`;
     const toggle = page.getByRole('checkbox', { name: `Enable ${filename}`, exact: true });
     await visible(toggle); assert.equal(await toggle.isChecked(), true); checks++;
-    await toggle.uncheck();
+
+    const installedSearch = page.getByRole('searchbox', { name: 'Search installed files', exact: true });
+    await installedSearch.fill('FIXTURE');
+    assert.equal(await page.locator('.file-row').count(), 1); checks++;
+    await page.getByRole('combobox', { name: 'File status', exact: true }).selectOption('enabled');
+    // Disabling removes this row immediately while the Enabled filter is active.
+    // Assert the resulting file state below instead of waiting on a removed input.
+    await toggle.click();
     await page.waitForFunction(({ kind }) => window.__ui.calls.some(call => call.action === 'toggleContent' && call.input.kind === kind && call.input.enabled === false), { kind });
+
+    await visible(page.getByRole('heading', { name: 'No matching files', exact: true }));
+    await visible(page.getByText('0 of 1 files · 0 enabled · 1 disabled', { exact: true }));
+    assert.equal(await installedSearch.inputValue(), 'FIXTURE'); checks++;
+    await page.getByRole('combobox', { name: 'File status', exact: true }).selectOption('disabled');
+    await visible(toggle);
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await visible(toggle);
+    assert.equal(await installedSearch.inputValue(), 'FIXTURE'); checks++;
+    await navigate('home'); await navigate(route);
+    await page.getByRole('tab', { name: 'Installed', exact: true }).click();
+    await visible(toggle);
+    assert.equal(await page.getByRole('combobox', { name: 'File status', exact: true }).inputValue(), 'disabled'); checks++;
+    assert.equal(await installedSearch.inputValue(), 'FIXTURE'); checks++;
+    await installedSearch.fill('missing-file');
+    await visible(page.getByRole('heading', { name: 'No matching files', exact: true }));
+    await page.getByRole('button', { name: 'Clear file filters', exact: true }).first().click();
+    assert.equal(await installedSearch.inputValue(), ''); checks++;
+    assert.equal(await page.getByRole('combobox', { name: 'File status', exact: true }).inputValue(), 'all'); checks++;
     await page.getByRole('button', { name: `Remove ${filename}`, exact: true }).click();
     await visible(page.getByRole('heading', { name: /^No .* installed yet$/ }));
   }
@@ -280,12 +327,72 @@ try {
   await waitCalls('openDiscord', 1); checks++;
 
   await navigate('home');
+  await page.evaluate(() => { window.__ui.failLaunch = true; });
   await page.getByRole('button', { name: 'Launch', exact: true }).click();
+  await visible(page.locator('#activity-message').filter({ hasText: 'Launch failed: Java download failed' }));
+  assert.equal(await page.locator('#activity-progress').isVisible(), false); checks++;
+  await visible(page.getByRole('button', { name: 'Retry launch', exact: true }));
+  const failedLaunches = await page.evaluate(() => window.__ui.calls.filter(c => c.action === 'launch').length);
+  await page.getByRole('button', { name: 'Open launch logs', exact: true }).click();
+  assert.equal(await page.locator('#activity-logs').isVisible(), true); checks++;
+  assert.equal(await page.evaluate(() => window.__ui.calls.filter(c => c.action === 'launch').length), failedLaunches); checks++;
+  await page.evaluate(() => { window.__ui.failLaunch = false; });
+  await page.getByRole('button', { name: 'Retry launch', exact: true }).click();
   await visible(page.getByRole('button', { name: 'Stop game', exact: true }));
+  assert.equal(await page.getByRole('button', { name: 'Retry launch', exact: true }).isVisible(), false); checks++;
+  await page.evaluate(() => { const instanceId = window.__ui.state.runningInstanceId; window.__ui.state.runningInstanceId = null; window.__ui.emit({ type: 'game', running: false, instanceId, reason: 'exited', exitCode: 1, signal: null }); });
+  await visible(page.locator('#activity-message').filter({ hasText: 'Minecraft exited with code 1' }));
+  await page.getByRole('button', { name: 'Retry launch', exact: true }).click();
+  await visible(page.getByRole('button', { name: 'Stop game', exact: true }));
+
   await page.getByRole('button', { name: 'Stop game', exact: true }).click();
   await visible(page.getByRole('button', { name: 'Launch', exact: true }));
+  await visible(page.locator('#activity-message').filter({ hasText: 'Minecraft was stopped.' }));
+  assert.equal(await page.getByRole('button', { name: 'Retry launch', exact: true }).isVisible(), false); checks++;
+
+  // Signals and process errors remain actionable; a clean exit is not a crash.
+  for (const [event, expected] of [
+    [{ reason: 'exited', exitCode: null, signal: 'SIGSEGV' }, 'Minecraft ended with signal SIGSEGV'],
+    [{ reason: 'error', exitCode: null, signal: null, message: 'Runtime could not start [redacted]' }, 'Runtime could not start [redacted]'],
+  ]) {
+    await page.getByRole('button', { name: 'Launch', exact: true }).click();
+    await visible(page.getByRole('button', { name: 'Stop game', exact: true }));
+    const launches = await page.evaluate(() => window.__ui.calls.filter(call => call.action === 'launch').length);
+    await page.evaluate(event => {
+      const instanceId = window.__ui.state.runningInstanceId;
+      window.__ui.state.runningInstanceId = null;
+      window.__ui.emit({ type: 'game', running: false, instanceId, ...event });
+    }, event);
+    await visible(page.locator('#activity-message').filter({ hasText: expected }));
+    await visible(page.getByRole('button', { name: 'Retry launch', exact: true }));
+    assert.equal(await page.locator('#activity-progress').isVisible(), false); checks++;
+    assert.equal(await page.evaluate(() => window.__ui.calls.filter(call => call.action === 'launch').length), launches); checks++;
+    await page.getByRole('button', { name: 'Retry launch', exact: true }).click();
+    await visible(page.getByRole('button', { name: 'Stop game', exact: true }));
+    await page.evaluate(() => {
+      const instanceId = window.__ui.state.runningInstanceId;
+      window.__ui.state.runningInstanceId = null;
+      window.__ui.emit({ type: 'game', running: false, instanceId, reason: 'exited', exitCode: 0, signal: null });
+    });
+    await visible(page.locator('#activity-message').filter({ hasText: 'Minecraft closed.' }));
+    await visible(page.getByRole('button', { name: 'Launch', exact: true }));
+    assert.equal(await page.getByRole('button', { name: 'Retry launch', exact: true }).isVisible(), false); checks++;
+  }
+
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.evaluate(() => window.__ui.emit({ type: 'game', running: false, instanceId: window.__ui.state.selectedInstanceId, reason: 'error', exitCode: null, signal: null, message: 'Runtime could not start.' }));
+  for (const name of ['Retry launch', 'Open launch logs']) {
+    const action = page.getByRole('button', { name, exact: true });
+    await visible(action);
+    const bounds = await action.boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 800 && bounds.y + bounds.height <= 600, `${name} is reachable at 800×600`); checks++;
+  }
+  await page.evaluate(() => window.__ui.emit({ type: 'game', running: false, instanceId: window.__ui.state.selectedInstanceId, reason: 'exited', exitCode: 0, signal: null }));
+  await page.setViewportSize({ width: 1240, height: 820 });
+
   await page.evaluate(() => { window.__ui.emit({ type: 'progress', message: 'Verifying game files', progress: .75 }); window.__ui.emit({ type: 'log', line: 'Fixture log line' }); });
   await visible(page.getByText('75%', { exact: true }));
+  if (await page.locator('#activity-logs').isVisible()) await page.getByRole('button', { name: 'Hide logs', exact: true }).click();
   await page.getByRole('button', { name: 'Show logs', exact: true }).click();
   await visible(page.getByText('Fixture log line', { exact: true }));
 
@@ -305,6 +412,11 @@ try {
   await page.evaluate(() => { document.querySelector('#toasts').replaceChildren(); document.querySelector('#activity').hidden = true; });
   await fs.mkdir(path.dirname(screenshot), { recursive: true });
   await page.screenshot({ path: screenshot, fullPage: true });
+  await navigate('instances');
+  const clearInstanceFilters = page.getByRole('button', { name: 'Clear instance filters', exact: true }).first();
+  if (await clearInstanceFilters.isEnabled()) await clearInstanceFilters.click();
+  await page.getByRole('combobox', { name: 'Sort instances', exact: true }).selectOption('recent');
+  await page.screenshot({ path: screenshot.replace(/(?:-ui)?\.png$/, '-instances.png'), fullPage: true });
   assert.deepEqual(failures, [], 'Renderer runtime/console errors'); checks++;
   console.log(`Desktop UI: ${checks} checks passed. Screenshot: ${screenshot}`);
 } catch (error) {

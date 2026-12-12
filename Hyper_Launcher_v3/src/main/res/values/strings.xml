@@ -577,4 +577,13 @@
     <string name="preference_alsoft_opensl_summary">Forcefully enables OpenSL backend in ALSoft instead of Oboe. Can fix audio capture issues on some devices. Disable if you see audio playback/capture issues</string>
     <string name="global_worlds">Worlds</string>
     <string name="friends_installing">Installing World Host</string>
+    <string name="instance_search_name_version">Search name or Minecraft version...</string>
+    <string name="instance_list_load_failed">Could not load instances. Check storage access and try again. Your saved instances have not been changed.</string>
+    <string name="instance_list_empty">No instances yet</string>
+    <string name="instance_search_no_matches">No matching instances</string>
+    <string name="instance_clear_filters">Clear filters</string>
+    <string name="instance_directory_load_failed">Could not read this folder. Check storage access and try again.</string>
+    <string name="instance_directory_no_selection">Choose an instance before browsing its files.</string>
+    <string name="instance_shaders_tab">Shaders</string>
+    <string name="instance_browser_back">Back</string>
 </resources>

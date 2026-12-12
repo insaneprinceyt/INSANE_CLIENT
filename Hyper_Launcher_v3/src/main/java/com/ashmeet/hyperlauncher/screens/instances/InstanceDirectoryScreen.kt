@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -82,6 +84,14 @@ import com.ashmeet.hyperbackend.instances.Instances
 import com.ashmeet.hyperbackend.progresskeeper.ProgressKeeper
 import org.apache.commons.io.FileUtils
 import java.io.File
+import com.ashmeet.hyperlauncher.utils.InstanceBrowser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.ashmeet.hyperlauncher.R
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -115,6 +125,9 @@ fun InstanceDirectoryContent(
     var currentDir by remember { mutableStateOf<File?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var loadError by remember { mutableStateOf<Int?>(null) }
+    var loadRequest by remember { mutableStateOf<Pair<File, Int>?>(null) }
+    val scope = rememberCoroutineScope()
 
     var showNewFolderDialog by remember { mutableStateOf(false) }
     var fileToRename by remember { mutableStateOf<File?>(null) }
@@ -139,105 +152,41 @@ fun InstanceDirectoryContent(
         searchQuery = searchTextFieldState.text.toString()
     }
 
-    val loadFiles = { dir: File ->
-        isLoading = true
-        PojavApplication.sExecutorService.execute {
-            try {
-                val list = dir.listFiles()?.asSequence()?.toList()?.sortedWith(compareBy<File> { !it.isDirectory }.then(SortFileName())) ?: emptyList()
-                files = list
-                currentDir = dir
-                isLoading = false
-            } catch (e: Exception) {
-                e.printStackTrace()
-                isLoading = false
-            }
+    val loadFiles: (File) -> Unit = { dir ->
+        // Some file operations finish on the executor. Dispatch requests to the
+        // composition scope; a newer request cancels the older read's result.
+        scope.launch(Dispatchers.Main.immediate) {
+            isLoading = true
+            loadError = null
+            loadRequest = dir to ((loadRequest?.second ?: 0) + 1)
         }
     }
 
-    if (worldToQuickPlay != null) {
-        val targetWorld = worldToQuickPlay!!
-        val worldName = WorldMetadataReader.getMetadata(targetWorld)?.worldName ?: targetWorld.name
-        HyperAlertDialog(
-            onDismissRequest = { worldToQuickPlay = null },
-            title = { Text(translatedText("World: $worldName")) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(translatedText("Choose an action for this world:"))
-                    FilledTonalButton(
-                        onClick = {
-                            worldToQuickPlay = null
-                            ExtraCore.setValue(ExtraConstants.QUICK_PLAY_WORLD, targetWorld.name)
-                            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Quick Play"))
-                    }
-                    Button(
-                        onClick = {
-                            worldToQuickPlay = null
-                            loadFiles(targetWorld)
-                            searchTextFieldState.edit { replace(0, length, "") }
-                            isSearchActive = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Open Folder"))
-                    }
-                }
-            },
-            confirmText = "Cancel",
-            onConfirm = { worldToQuickPlay = null }
-        )
-    }
-
-    if (worldToQuickPlay != null) {
-        val targetWorld = worldToQuickPlay!!
-        val worldName = WorldMetadataReader.getMetadata(targetWorld)?.worldName ?: targetWorld.name
-        HyperAlertDialog(
-            onDismissRequest = { worldToQuickPlay = null },
-            title = { Text(translatedText("World: $worldName")) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(translatedText("Choose an action for this world:"))
-                    FilledTonalButton(
-                        onClick = {
-                            worldToQuickPlay = null
-                            ExtraCore.setValue(ExtraConstants.QUICK_PLAY_WORLD, targetWorld.name)
-                            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Quick Play"))
-                    }
-                    Button(
-                        onClick = {
-                            worldToQuickPlay = null
-                            loadFiles(targetWorld)
-                            searchTextFieldState.edit { replace(0, length, "") }
-                            isSearchActive = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Open Folder"))
-                    }
-                }
-            },
-            confirmText = "Cancel",
-            onConfirm = { worldToQuickPlay = null }
-        )
+    LaunchedEffect(loadRequest) {
+        val directory = loadRequest?.first ?: return@LaunchedEffect
+        isLoading = true
+        loadError = null
+        try {
+            val list = withContext(Dispatchers.IO) {
+                InstanceBrowser.readDirectory(directory, instanceRoot)
+                    .sortedWith(compareBy<File> { !it.isDirectory }.then(SortFileName()))
+            }
+            files = list
+            currentDir = directory
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Do not discard the previously displayed directory or its files.
+            loadError = R.string.instance_directory_load_failed
+        } finally {
+            if (currentCoroutineContext().isActive) isLoading = false
+        }
     }
 
     val importFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        if (uri != null) {
+        if (uri != null && !isLoading && loadError == null) {
             val fileName = HyperUtils.getFileName(context, uri)
             if (fileName != null) {
                 currentDir?.let { destDir ->
@@ -277,53 +226,19 @@ fun InstanceDirectoryContent(
         }
     }
 
-    if (worldToQuickPlay != null) {
-        val targetWorld = worldToQuickPlay!!
-        val worldName = WorldMetadataReader.getMetadata(targetWorld)?.worldName ?: targetWorld.name
-        HyperAlertDialog(
-            onDismissRequest = { worldToQuickPlay = null },
-            title = { Text(translatedText("World: $worldName")) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(translatedText("Choose an action for this world:"))
-                    FilledTonalButton(
-                        onClick = {
-                            worldToQuickPlay = null
-                            ExtraCore.setValue(ExtraConstants.QUICK_PLAY_WORLD, targetWorld.name)
-                            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Quick Play"))
-                    }
-                    Button(
-                        onClick = {
-                            worldToQuickPlay = null
-                            loadFiles(targetWorld)
-                            searchTextFieldState.edit { replace(0, length, "") }
-                            isSearchActive = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Open Folder"))
-                    }
-                }
-            },
-            confirmText = "Cancel",
-            onConfirm = { worldToQuickPlay = null }
-        )
-    }
-
-    LaunchedEffect(selectedTab) {
-        val root = instanceRoot ?: return@LaunchedEffect
+    LaunchedEffect(selectedTab, instanceRoot) {
+        val root = instanceRoot
+        if (root == null) {
+            isLoading = false
+            loadError = R.string.instance_directory_no_selection
+            return@LaunchedEffect
+        }
         when (selectedTab) {
             0 -> loadFiles(root)
             1 -> loadFiles(File(root, "mods"))
             2 -> loadFiles(File(root, "saves"))
             3 -> loadFiles(File(root, "resourcepacks"))
+            4 -> loadFiles(File(root, "shaderpacks"))
         }
         isSearchActive = false
         searchTextFieldState.edit { replace(0, length, "") }
@@ -442,46 +357,6 @@ fun InstanceDirectoryContent(
         }
     }
 
-    if (worldToQuickPlay != null) {
-        val targetWorld = worldToQuickPlay!!
-        val worldName = WorldMetadataReader.getMetadata(targetWorld)?.worldName ?: targetWorld.name
-        HyperAlertDialog(
-            onDismissRequest = { worldToQuickPlay = null },
-            title = { Text(translatedText("World: $worldName")) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(translatedText("Choose an action for this world:"))
-                    FilledTonalButton(
-                        onClick = {
-                            worldToQuickPlay = null
-                            ExtraCore.setValue(ExtraConstants.QUICK_PLAY_WORLD, targetWorld.name)
-                            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Quick Play"))
-                    }
-                    Button(
-                        onClick = {
-                            worldToQuickPlay = null
-                            loadFiles(targetWorld)
-                            searchTextFieldState.edit { replace(0, length, "") }
-                            isSearchActive = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Open Folder"))
-                    }
-                }
-            },
-            confirmText = "Cancel",
-            onConfirm = { worldToQuickPlay = null }
-        )
-    }
-
     if (showTextViewerDialog && fileToView != null) {
         val target = fileToView!!
         var content by remember { mutableStateOf("") }
@@ -529,46 +404,6 @@ fun InstanceDirectoryContent(
         }
     }
 
-    if (worldToQuickPlay != null) {
-        val targetWorld = worldToQuickPlay!!
-        val worldName = WorldMetadataReader.getMetadata(targetWorld)?.worldName ?: targetWorld.name
-        HyperAlertDialog(
-            onDismissRequest = { worldToQuickPlay = null },
-            title = { Text(translatedText("World: $worldName")) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(translatedText("Choose an action for this world:"))
-                    FilledTonalButton(
-                        onClick = {
-                            worldToQuickPlay = null
-                            ExtraCore.setValue(ExtraConstants.QUICK_PLAY_WORLD, targetWorld.name)
-                            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Quick Play"))
-                    }
-                    Button(
-                        onClick = {
-                            worldToQuickPlay = null
-                            loadFiles(targetWorld)
-                            searchTextFieldState.edit { replace(0, length, "") }
-                            isSearchActive = false
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(translatedText("Open Folder"))
-                    }
-                }
-            },
-            confirmText = "Cancel",
-            onConfirm = { worldToQuickPlay = null }
-        )
-    }
-
     val filteredFiles = remember(files, searchQuery) {
         if (searchQuery.isBlank()) files
         else files.filter { it.name.contains(searchQuery, ignoreCase = true) }
@@ -590,7 +425,7 @@ fun InstanceDirectoryContent(
                 }
             }
         },
-        onRefresh = { currentDir?.let { loadFiles(it) } },
+        onRefresh = { (loadRequest?.first ?: currentDir)?.let { loadFiles(it) } },
         onImportModpack = {
             isSearchActive = !isSearchActive
             if (!isSearchActive) {
@@ -599,6 +434,7 @@ fun InstanceDirectoryContent(
         },
         isSearchActive = isSearchActive,
         fabMenuContent = { onDismiss ->
+            if (!isLoading && loadError == null && currentDir != null) {
             if (clipboardFile != null) {
                 FloatingActionButtonMenuItem(
                     onClick = {
@@ -654,6 +490,7 @@ fun InstanceDirectoryContent(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
+            }
         },
         header = {
             AnimatedContent(
@@ -711,11 +548,16 @@ fun InstanceDirectoryContent(
                             )
                         }
                     ) {
-                        val tabs = listOf("All", "Mods", "Saves", "Packs")
+                        val tabs = listOf("All", "Mods", "Saves", "Packs", stringResource(R.string.instance_shaders_tab))
                         tabs.forEachIndexed { index, title ->
                             Tab(
                                 selected = selectedTab == index,
-                                onClick = { selectedTab = index },
+                                onClick = {
+                                    if (selectedTab != index) {
+                                        isLoading = true
+                                        selectedTab = index
+                                    }
+                                },
                                 interactionSource = remember { MutableInteractionSource() },
                                 text = {
                                     Text(
@@ -742,6 +584,18 @@ fun InstanceDirectoryContent(
             if (loading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     LoadingIndicator()
+                }
+            } else if (loadError != null) {
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(loadError!!), color = MaterialTheme.colorScheme.error)
+                        val retryDirectory = loadRequest?.first ?: instanceRoot
+                        if (retryDirectory != null) {
+                            Button(onClick = { loadFiles(retryDirectory) }) { Text(stringResource(R.string.global_retry)) }
+                        } else {
+                            Button(onClick = onBack) { Text(stringResource(R.string.instance_browser_back)) }
+                        }
+                    }
                 }
             } else if (filteredFiles.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

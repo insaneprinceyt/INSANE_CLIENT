@@ -1,3 +1,7 @@
+# Desktop 1.2.0
+
+104 service tests and 233 renderer checks passed, covering exit reasons, retry, search, sorting and installed-file filters. See GitHub Actions for platform builds.
+
 # Desktop 1.1.0 preview verification
 
 Checked on 4 December 2026. Automated launcher tests are distinct from playing

@@ -341,3 +341,17 @@ dialog::backdrop { background: #030709bd; backdrop-filter: blur(4px); }
   .activity-logs { max-height: 70px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Search controls keep their DOM and focus while only the result list changes. */
+.list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.list-filters .search-field { flex: 1 1 190px; }
+.list-filters select { flex: 0 1 170px; width: auto; }
+.filter-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.filter-count { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.installed-filters { margin-bottom: 12px; }
+.installed-filters + .filter-summary { margin-bottom: 16px; }
+.activity.failed .activity-dot { background: var(--danger); }
+.activity.failed #activity-message { color: var(--danger); }
+.activity-actions { display: flex; gap: 9px; margin-top: 10px; flex-wrap: wrap; }
+.activity-actions .button { padding: 7px 12px; }
+@media (max-width: 870px) { .list-filters { gap: 8px; } .list-filters .search-field { flex-basis: 100%; } .list-filters select { flex: 1; } .filter-summary { gap: 6px; } }

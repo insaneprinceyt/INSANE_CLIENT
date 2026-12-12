@@ -8,9 +8,11 @@ A Minecraft Java launcher for **Windows 10/11, Linux and macOS**, with a dark Mi
 
 The desktop layout takes inspiration from Hyper Launcher's compact landscape interface: an account toolbar, instance list, add-on tools and a selected-instance Launch panel, with INSANE's own IC logo and dark theme.
 
-**1.1.0 preview** · [Desktop releases](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.1.0) · [INSANE Discord](https://discord.gg/kuKFvZFka) · [Report a problem](https://github.com/insaneprinceyt/INSANE_CLIENT/issues)
+**1.2.0 preview** · [Desktop releases](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.2.0) · [INSANE Discord](https://discord.gg/kuKFvZFka) · [Report a problem](https://github.com/insaneprinceyt/INSANE_CLIENT/issues)
 
-New in 1.1.0: install or verify the built-in INSANE CLIENT preset directly from Home, Instances or **Built-in pack**, before adding an account. Setup reuses an existing preset instance, and a failed download can be retried without creating another instance. Updating from desktop 1.0.0 keeps the same application identity and data directory.
+New in 1.2.0: search instances by name or Minecraft version and sort by name or recently played. Find installed mods, resource packs and shaders by filename and enabled state. Failed launches and unexpected game exits now clear the progress indicator and offer logs and a deliberate retry; normal Stop actions are identified separately. Updating from desktop 1.0.0 or 1.1.0 keeps the same application identity and data directory.
+
+Install or verify the built-in INSANE CLIENT preset directly from Home, Instances or **Built-in pack**, before adding an account. Setup reuses an existing preset instance, and a failed download can be retried without creating another instance.
 
 ![Desktop 1.1.0 dashboard with sample instances](docs/screenshots/desktop-1.1.png)
 
@@ -33,16 +35,16 @@ For Windows, run the installer. For macOS, open the DMG and copy INSANE CLIENT t
 
 | Area | Desktop behavior |
 | --- | --- |
-| Instances | Create, select, rename and remove isolated Vanilla or Fabric setups; choose official releases, or enable snapshots in Settings. |
+| Instances | Create, select, rename and remove isolated Vanilla or Fabric setups; search by name/version, filter by loader and sort by name or recent play. Choose official releases, or enable snapshots in Settings. |
 | Game downloads | Verify official profiles, client files, libraries and assets before launching; repair damaged cached files. |
 | Java | Download the official runtime matching the game's Java major version, or select a compatible local executable. |
 | Accounts | Local profiles and Ely.by sign-in; Microsoft device-code sign-in when the publisher configures its own application ID. |
 | Add-ons | Browse popular Modrinth mods, resource packs and shaders without entering a search; choose a compatible release and resolve required dependencies. |
-| Installed files | Import, enable, disable and remove instance add-ons, and open their folders. |
+| Installed files | Search filenames, filter enabled/disabled files, import, enable, disable and remove instance add-ons, and open their folders. |
 | INSANE CLIENT preset | Direct install/check action for the bundled client and a verified Fabric API download, for Minecraft **1.21.11 + Fabric 0.19.2 or newer**. |
 | Friends | Check availability and install compatible World Host into a separate Fabric instance; friends and world joining happen inside Minecraft. |
 | Appearance | Dark, light and system themes, INSANE branding and a landscape desktop layout. |
-| Troubleshooting | Download progress, game logs, Java selection, memory controls and folder shortcuts. |
+| Troubleshooting | Download progress, clear launch/crash status, logs and deliberate retry, Java selection, memory controls and folder shortcuts. |
 
 The desktop application currently supports **Vanilla and Fabric**. Forge, NeoForge, Quilt, OptiFine installation, the Android skin/cape tools and the integrated **Rust Edition engine remain outside this desktop release**. Shader packs also need a compatible shader loader and suitable graphics hardware; installing a shader ZIP alone does not enable shaders.
 
@@ -125,7 +127,7 @@ On headless Linux, install Playwright's system dependencies with `npx playwright
 
 Fresh Linux verification on **3 December 2026** installed official **1.21.11 Vanilla and Fabric 0.19.2**, downloaded and executed Java 21, checked **69 libraries and 4,593 assets**, and passed the real launch preparation/argument checks. Engine/runtime tests passed **17/17**. This evidence does **not** establish graphical gameplay, Microsoft/Ely.by live-account sign-in or two-player World Host joining on Windows, Linux or macOS; those need real-account/device testing.
 
-Desktop 1.1.0 passed **98 service/boundary tests and 151 UI checks**. A live Electron check installed both preset files without an account, then reused the instance and verified both existing files on retry. To repeat this network-dependent check, set `INSANE_TEST_INSTALL_PRESET=1` when running `npm run test:electron`; the normal smoke check does not download content. See the [verification report and live download evidence](docs/VERIFICATION.md).
+Desktop 1.2.0 passed **104 service/boundary tests and 233 UI checks**. A live Electron check installed both preset files without an account, then reused the instance and verified both existing files on retry. To repeat this network-dependent check, set `INSANE_TEST_INSTALL_PRESET=1` when running `npm run test:electron`; the normal smoke check does not download content. See the [verification report and live download evidence](docs/VERIFICATION.md).
 
 ### GitHub builds and releases
 

@@ -16,6 +16,10 @@ let logLines = [];
 let currentDialog = null;
 let allVersions = null;
 let instanceFilter = 'all';
+let instanceQuery = '';
+let instanceSort = 'recent';
+let launchFailure = null;
+const installedFilters = new Map();
 let presetInstall = { status: 'idle', message: '', target: null, result: null };
 const catalog = new Map();
 const pending = new Set();
@@ -113,16 +117,19 @@ async function act(action, payload = {}, trigger, success) {
   if (trigger?.disabled) return null;
   if (trigger) trigger.disabled = true;
   pending.add(action);
+  if (action === 'launch') clearLaunchFailure();
   try {
     const result = await request(action, payload);
     if (success) toast(success);
     await refresh();
     return result;
   } catch (error) {
-    toast(errorMessage(error), true);
+    if (action === 'launch') showLaunchFailure(payload.id, `Launch failed: ${errorMessage(error)}`);
+    else toast(errorMessage(error), true);
     return null;
   } finally {
     pending.delete(action);
+    if (action === 'launch' && state) { renderShell(); render(); }
     if (trigger?.isConnected) trigger.disabled = false;
   }
 }
@@ -173,7 +180,8 @@ function renderShell() {
     button('', () => navigate('mods'), { class: 'icon-only', icon: 'download', ariaLabel: 'Browse add-ons', title: 'Browse add-ons' }),
     button('', event => act('openFolder', instance() ? { instanceId: instance().id } : {}, event.currentTarget), { class: 'icon-only', icon: 'folder', ariaLabel: 'Open selected instance folder', title: 'Open instance folder' }),
     button('', () => navigate('settings'), { class: 'icon-only', icon: 'settings', ariaLabel: 'Launcher settings', title: 'Launcher settings' }));
-  $('#footer-status').textContent = state.runningInstanceId ? 'Minecraft is running' : state.busy ? 'Working on your game' : 'Ready when you are';
+  $('#footer-status').textContent = state.runningInstanceId ? 'Minecraft is running' : state.busy ? 'Working on your game' : launchFailure ? 'Launch needs attention' : 'Ready when you are';
+  updateActivityActions();
 }
 
 function render() {
@@ -217,8 +225,7 @@ function launchPanel() {
   const launch = button(running ? 'Stop game' : busy() ? 'Working…' : selected ? 'Launch' : 'Create instance', async event => {
     if (running) return act('stopGame', {}, event.currentTarget);
     if (!selected) return createInstanceDialog();
-    if (!selectedAccount || selectedAccount.requiresLogin) return accountDialog(selectedAccount?.type);
-    await act('launch', { id: selected.id }, event.currentTarget);
+    await launchInstance(selected.id, event.currentTarget);
   }, { class: 'primary launch-button', icon: running ? 'stop' : selected ? 'play' : 'plus', disabled: busy() && !running });
   const detail = (label, value) => element('div', {}, element('dt', {}, label), element('dd', {}, value));
   return element('section', { class: 'launch-panel', 'aria-label': 'Selected instance' },
@@ -298,16 +305,34 @@ function renderBuiltin() {
 function renderInstances() {
   const list = element('div', { class: 'instance-grid' });
   const tabs = element('div', { class: 'tabs instance-tabs', role: 'tablist', 'aria-label': 'Instance type' });
+  const search = element('input', { type: 'search', class: 'input', value: instanceQuery, placeholder: 'Find by name or version…', 'aria-label': 'Search instances' });
+  const sort = element('select', { 'aria-label': 'Sort instances' });
+  options(sort, [{ value: 'recent', label: 'Recently played' }, { value: 'name', label: 'Name (A–Z)' }], instanceSort);
+  const count = element('span', { class: 'filter-count', role: 'status' });
+  const clear = button('Clear instance filters', clearFilters, { class: 'text-button', icon: 'close' });
+  function clearFilters() { instanceQuery = ''; instanceFilter = 'all'; search.value = ''; draw(); search.focus(); }
   function draw() {
-    const items = state.instances.filter(item => instanceFilter === 'all' || item.loader === instanceFilter);
+    const query = instanceQuery.trim().toLowerCase();
+    const items = state.instances.filter(item => (instanceFilter === 'all' || item.loader === instanceFilter) && `${item.name} ${item.minecraft}`.toLowerCase().includes(query));
+    const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) || a.id.localeCompare(b.id);
+    const played = item => Number.isFinite(Date.parse(item.lastPlayed)) ? Date.parse(item.lastPlayed) : 0;
+    items.sort(instanceSort === 'name' ? byName : (a, b) => played(b) - played(a) || byName(a, b));
     list.replaceChildren(...items.map(item => instanceRow(item, true)));
-    if (!items.length) list.append(empty('No instances here yet', 'Create a custom setup or install the built-in INSANE pack.', button('Create instance', createInstanceDialog, { icon: 'plus' }), true));
+    count.textContent = `${items.length} of ${state.instances.length} instances`;
+    clear.disabled = !query && instanceFilter === 'all';
+    if (!items.length) list.append(state.instances.length
+      ? empty('No matching instances', 'Try another name, version or loader filter.', button('Clear instance filters', clearFilters, { icon: 'close' }), true, 'search')
+      : empty('No instances here yet', 'Create a custom setup or install the built-in INSANE pack.', button('Create instance', createInstanceDialog, { icon: 'plus' }), true));
     for (const tab of tabs.children) { tab.classList.toggle('active', tab.dataset.filter === instanceFilter); tab.setAttribute('aria-selected', String(tab.dataset.filter === instanceFilter)); }
   }
+  search.addEventListener('input', () => { instanceQuery = search.value; draw(); });
+  sort.addEventListener('change', () => { instanceSort = sort.value; draw(); });
   for (const [key, label] of [['all', 'All'], ['vanilla', 'Vanilla'], ['fabric', 'Fabric']]) tabs.append(element('button', { class: 'tab', type: 'button', role: 'tab', 'data-filter': key, onclick: () => { instanceFilter = key; draw(); } }, label));
   draw();
   main.replaceChildren(heading('Instances', 'Switch versions. Keep worlds and add-ons separate.', button('New instance', createInstanceDialog, { icon: 'plus', class: 'primary', disabled: busy() })),
-    element('div', { class: 'launcher-layout' }, element('div', { class: 'library-column' }, presetCard(), tabs, list), launchPanel()));
+    element('div', { class: 'launcher-layout' }, element('div', { class: 'library-column' }, presetCard(), tabs,
+      element('div', { class: 'list-filters' }, element('div', { class: 'search-field' }, icon('search', 17), search), sort),
+      element('div', { class: 'filter-summary' }, count, clear), list), launchPanel()));
 }
 
 function modal(title, description) {
@@ -473,27 +498,52 @@ function renderContent(kind) {
   const results = element('div', { role: 'tabpanel' });
   if (contentView === 'installed') {
     if (!selected) { main.append(empty('Choose a home for your add-ons', 'Create an instance to install and manage files.', button('Create instance', createInstanceDialog, { class: 'primary', icon: 'plus' }))); return; }
+    const filters = installedFilters.get(kind) || { query: '', status: 'all' };
+    installedFilters.set(kind, filters);
+    const search = element('input', { type: 'search', class: 'input', value: filters.query, placeholder: 'Find an installed filename…', 'aria-label': 'Search installed files' });
+    const status = element('select', { 'aria-label': 'File status' });
+    options(status, [{ value: 'all', label: 'All files' }, { value: 'enabled', label: 'Enabled' }, { value: 'disabled', label: 'Disabled' }], filters.status);
+    const count = element('span', { class: 'filter-count', role: 'status' });
+    const clear = button('Clear file filters', clearFilters, { class: 'text-button', icon: 'close' });
+    let files = null;
+    let fileEpoch = 0;
+    function clearFilters() { filters.query = ''; filters.status = 'all'; search.value = ''; status.value = 'all'; drawFiles(); search.focus(); }
+    function drawFiles() {
+      clear.disabled = !filters.query && filters.status === 'all';
+      if (!files) return;
+      const matching = files.filter(file => file.name.toLowerCase().includes(filters.query.trim().toLowerCase()) && (filters.status === 'all' || file.enabled === (filters.status === 'enabled')));
+      const enabled = files.filter(file => file.enabled).length;
+      count.textContent = `${matching.length} of ${files.length} files · ${enabled} enabled · ${files.length - enabled} disabled`;
+      if (!files.length) { results.replaceChildren(empty(`No ${kindLabels[kind]} installed yet`, 'Discover something new, or import a file you already have.', button('Discover add-ons', () => { contentView = 'discover'; render(); }, { icon: 'search' }), false, kind === 'mod' ? 'puzzle' : 'image')); return; }
+      if (!matching.length) { results.replaceChildren(empty('No matching files', 'Try another filename or show all file statuses.', button('Clear file filters', clearFilters, { icon: 'close' }), true, 'search')); return; }
+      results.replaceChildren(element('div', { class: 'file-list' }, matching.map(file => {
+        const toggle = element('input', { type: 'checkbox', checked: file.enabled, disabled: busy() || Boolean(state.runningInstanceId), 'aria-label': `Enable ${file.name}`, onchange: async event => {
+          const input = event.currentTarget; input.disabled = true;
+          try { await request('toggleContent', { instanceId: selected.id, kind, name: file.name, enabled: input.checked }); await refreshFiles(); }
+          catch (error) { input.checked = !input.checked; input.disabled = false; toast(errorMessage(error), true); }
+        } });
+        return element('div', { class: `file-row ${file.enabled ? '' : 'disabled'}` }, icon('file', 21), element('span', { class: 'file-name' }, file.name, element('small', {}, `${fileSize(file.size)} · ${file.enabled ? 'Enabled' : 'Disabled'}`)), element('label', { class: 'checkbox' }, toggle, element('span', { class: 'sr-only' }, `Enable ${file.name}`)), button('', async event => {
+          const trigger = event.currentTarget; trigger.disabled = true;
+          try { await request('removeContent', { instanceId: selected.id, kind, name: file.name }); await refreshFiles(); }
+          catch (error) { toast(errorMessage(error), true); if (trigger.isConnected) trigger.disabled = false; }
+        }, { class: 'small icon-only danger', icon: 'trash', ariaLabel: `Remove ${file.name}`, title: 'Remove file', disabled: busy() || Boolean(state.runningInstanceId) }));
+      })));
+    }
     const refreshFiles = async () => {
+      const serial = ++fileEpoch;
+      files = null; count.textContent = 'Loading files…';
       results.replaceChildren(loading(`Loading installed ${kindLabels[kind]}…`));
       try {
-        const files = await request('listContent', { instanceId: selected.id, kind });
-        if (epoch !== renderId) return;
-        if (!files.length) results.replaceChildren(empty(`No ${kindLabels[kind]} installed yet`, 'Discover something new, or import a file you already have.', button('Discover add-ons', () => { contentView = 'discover'; render(); }, { icon: 'search' }), false, kind === 'mod' ? 'puzzle' : 'image'));
-        else results.replaceChildren(element('div', { class: 'file-list' }, files.map(file => {
-          const toggle = element('input', { type: 'checkbox', checked: file.enabled, disabled: busy() || Boolean(state.runningInstanceId), 'aria-label': `Enable ${file.name}`, onchange: async event => {
-            const input = event.currentTarget; input.disabled = true;
-            try { await request('toggleContent', { instanceId: selected.id, kind, name: file.name, enabled: input.checked }); await refreshFiles(); }
-            catch (error) { input.checked = !input.checked; input.disabled = false; toast(errorMessage(error), true); }
-          } });
-          return element('div', { class: `file-row ${file.enabled ? '' : 'disabled'}` }, icon('file', 21), element('span', { class: 'file-name' }, file.name, element('small', {}, `${fileSize(file.size)} · ${file.enabled ? 'Enabled' : 'Disabled'}`)), element('label', { class: 'checkbox' }, toggle, element('span', { class: 'sr-only' }, `Enable ${file.name}`)), button('', async event => {
-            const trigger = event.currentTarget; trigger.disabled = true;
-            try { await request('removeContent', { instanceId: selected.id, kind, name: file.name }); await refreshFiles(); }
-            catch (error) { toast(errorMessage(error), true); if (trigger.isConnected) trigger.disabled = false; }
-          }, { class: 'small icon-only danger', icon: 'trash', ariaLabel: `Remove ${file.name}`, title: 'Remove file', disabled: busy() || Boolean(state.runningInstanceId) }));
-        })));
-      } catch (error) { if (epoch === renderId) results.replaceChildren(errorBox(error, refreshFiles)); }
+        const loaded = await request('listContent', { instanceId: selected.id, kind });
+        if (epoch !== renderId || serial !== fileEpoch) return;
+        files = loaded; drawFiles();
+      } catch (error) { if (epoch === renderId && serial === fileEpoch) { count.textContent = 'Files could not be loaded'; results.replaceChildren(errorBox(error, refreshFiles)); } }
     };
-    main.append(element('div', { class: 'toolbar' }, button('Import file', async event => { const result = await act('importContent', { instanceId: selected.id, kind }, event.currentTarget); if (result !== null && epoch === renderId) await refreshFiles(); }, { icon: 'plus', disabled: busy() || Boolean(state.runningInstanceId) }), button('Open folder', event => act('openFolder', { instanceId: selected.id, kind }, event.currentTarget), { icon: 'folder' }), textButton('Refresh', refreshFiles, 'refresh')), results);
+    search.addEventListener('input', () => { filters.query = search.value; drawFiles(); });
+    status.addEventListener('change', () => { filters.status = status.value; drawFiles(); });
+    main.append(element('div', { class: 'toolbar' }, button('Import file', async event => { const result = await act('importContent', { instanceId: selected.id, kind }, event.currentTarget); if (result !== null && epoch === renderId) await refreshFiles(); }, { icon: 'plus', disabled: busy() || Boolean(state.runningInstanceId) }), button('Open folder', event => act('openFolder', { instanceId: selected.id, kind }, event.currentTarget), { icon: 'folder' }), textButton('Refresh', refreshFiles, 'refresh')),
+      element('div', { class: 'list-filters installed-filters' }, element('div', { class: 'search-field' }, icon('search', 17), search), status),
+      element('div', { class: 'filter-summary' }, count, clear), results);
     if (kind === 'shader') main.append(notice('Shader packs need a compatible shader loader, such as Iris for Fabric. Install the loader as a mod for this instance before using shader packs.'));
     refreshFiles();
     return;
@@ -712,18 +762,59 @@ function renderDiscord() {
   main.replaceChildren(heading('Find your people.', 'There’s more to a great game than the game itself.', null, 'THE INSANE COMMUNITY'), element('section', { class: 'discord-panel' }, element('div', { class: 'discord-icon' }, icon('discord', 58)), element('h2', {}, 'The adventure continues.'), element('p', {}, 'Meet other players, share your builds, get help, and keep up with what’s next for INSANE CLIENT.'), button('Join our Discord', event => act('openDiscord', {}, event.currentTarget), { class: 'primary', icon: 'external' }), element('small', {}, 'Opens discord.gg/kuKFvZFka in your browser.')));
 }
 
+async function launchInstance(id, trigger) {
+  if (busy() || state.runningInstanceId || !state.instances.some(item => item.id === id)) return;
+  const selectedAccount = account();
+  if (!selectedAccount || selectedAccount.requiresLogin) return accountDialog(selectedAccount?.type);
+  return act('launch', { id }, trigger);
+}
+
+function updateActivityActions() {
+  const actions = $('#launch-failure-actions');
+  if (!actions) return;
+  actions.hidden = !launchFailure;
+  $('#retry-launch').disabled = !launchFailure || busy() || Boolean(state.runningInstanceId) || !state.instances.some(item => item.id === launchFailure.instanceId);
+}
+function clearLaunchFailure() {
+  launchFailure = null;
+  $('#activity').classList.remove('failed');
+  updateActivityActions();
+}
+function showLaunchFailure(instanceId, message) {
+  launchFailure = { instanceId, message };
+  $('#activity').hidden = false;
+  $('#activity').classList.add('failed');
+  $('#activity-message').textContent = message;
+  $('#activity-progress').hidden = true;
+  $('#activity-percent').textContent = '';
+  updateActivityActions();
+}
+function openActivityLogs() {
+  $('#activity-logs').hidden = false;
+  $('#logs-toggle').textContent = 'Hide logs';
+  $('#logs-toggle').setAttribute('aria-expanded', 'true');
+  if (!logLines.length) $('#activity-logs').textContent = launchFailure?.message || 'No game log output yet.';
+  $('#activity-logs').focus();
+}
+
 function handleEvent(event) {
   if (!event || typeof event !== 'object') return;
   if (event.type === 'state' || event.type === 'game') {
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(refresh, 80);
     if (event.type === 'game') {
-      $('#activity').hidden = false;
-      $('#activity-message').textContent = event.running ? 'Minecraft is running. Enjoy your adventure.' : 'Minecraft has stopped.';
-      $('#activity-progress').hidden = true;
-      $('#activity-percent').textContent = '';
+      const failed = !event.running && event.reason !== 'stopped' && (event.reason === 'error' || (Number.isInteger(event.exitCode) && event.exitCode !== 0) || Boolean(event.signal));
+      if (failed) showLaunchFailure(event.instanceId, event.message || (Number.isInteger(event.exitCode) ? `Minecraft exited with code ${event.exitCode}. Check the logs before retrying.` : event.signal ? `Minecraft ended with signal ${event.signal}. Check the logs before retrying.` : 'Minecraft could not start. Check the logs before retrying.'));
+      else {
+        clearLaunchFailure();
+        $('#activity').hidden = false;
+        $('#activity-message').textContent = event.running ? 'Minecraft is running. Enjoy your adventure.' : event.reason === 'stopped' ? 'Minecraft was stopped.' : 'Minecraft closed.';
+        $('#activity-progress').hidden = true;
+        $('#activity-percent').textContent = '';
+      }
     }
   } else if (event.type === 'progress') {
+    clearLaunchFailure();
     $('#activity').hidden = false;
     $('#activity-message').textContent = event.message || 'Working…';
     if (presetInstall.status === 'working') {
@@ -744,6 +835,15 @@ function handleEvent(event) {
     if (!$('#activity-logs').hidden) $('#activity-logs').scrollTop = $('#activity-logs').scrollHeight;
   }
 }
+
+const retryLaunch = button('Retry launch', async event => {
+  const id = launchFailure?.instanceId;
+  if (!id || busy() || state.runningInstanceId) return;
+  try { await request('selectInstance', { id }); await refresh(); await launchInstance(id, event.currentTarget); }
+  catch (error) { showLaunchFailure(id, errorMessage(error)); }
+}, { class: 'small', icon: 'refresh' });
+retryLaunch.id = 'retry-launch';
+$('#activity').append(element('div', { id: 'launch-failure-actions', class: 'activity-actions', hidden: true }, retryLaunch, button('Open launch logs', openActivityLogs, { class: 'small subtle', icon: 'file' })));
 
 const primaryNav = [['home', 'play'], ['instances', 'grid'], ['builtin', 'download'], ['mods', 'puzzle'], ['resourcepacks', 'image'], ['shaders', 'sun'], ['friends', 'users']];
 const secondaryNav = [['accounts', 'user'], ['settings', 'settings'], ['discord', 'discord']];

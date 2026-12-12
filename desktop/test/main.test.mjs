@@ -340,6 +340,58 @@ test('post-spawn metadata failure cannot leave a dead game permanently marked ru
   assert.equal(h.actions.state().busy, false);
 });
 
+for (const [code, signal, reason] of [[0, null, 'exited'], [1, null, 'exited'], [null, 'SIGSEGV', 'exited']]) {
+  test(`game termination reports exit code ${code} and signal ${signal}`, async t => {
+    const h = harness(t);
+    await h.actions.launch({ id: instance.id });
+    h.game().emit('exit', code, signal);
+    const event = h.events.findLast(value => value.type === 'game');
+    assert.equal(event.running, false);
+    assert.equal(event.reason, reason);
+    assert.equal(event.exitCode, code);
+    assert.equal(event.signal, signal);
+    assert.equal(h.actions.state().runningInstanceId, null);
+  });
+}
+
+test('confirmed stop is distinguished from an unexpected process signal', async t => {
+  const confirm = deferred(); const h = harness(t, { confirm });
+  await h.actions.launch({ id: instance.id });
+  const stop = h.actions.stopGame();
+  confirm.resolve({ response: 1 }); await stop;
+  h.game().emit('exit', null, 'SIGTERM');
+  const event = h.events.findLast(value => value.type === 'game');
+  assert.equal(event.reason, 'stopped');
+  assert.equal(event.signal, 'SIGTERM');
+  assert.deepEqual(h.game().kills, ['SIGTERM']);
+});
+
+test('failed kill request does not disguise a crash as an intentional stop', async t => {
+  const confirm = deferred(); const h = harness(t, { confirm });
+  await h.actions.launch({ id: instance.id });
+  h.game().kill = () => false;
+  const stop = h.actions.stopGame();
+  confirm.resolve({ response: 1 }); await stop;
+  h.game().emit('exit', 1, null);
+  assert.equal(h.events.findLast(value => value.type === 'game').reason, 'exited');
+});
+
+test('process errors report a redacted failure once and allow a later launch', async t => {
+  const h = harness(t);
+  await h.actions.launch({ id: instance.id });
+  h.game().emit('error', new Error('Cannot start with secret-token-that-must-never-appear'));
+  h.game().emit('exit', -2, null);
+  const endings = h.events.filter(value => value.type === 'game' && !value.running);
+  assert.equal(endings.length, 1);
+  assert.equal(endings[0].reason, 'error');
+  assert.ok(endings[0].message.includes('[redacted]'));
+  assert.ok(!endings[0].message.includes('secret-token-that-must-never-appear'));
+  h.replaceGame();
+  await h.actions.launch({ id: instance.id });
+  assert.equal(h.actions.state().runningInstanceId, instance.id);
+  h.game().emit('exit', 0, null);
+});
+
 test('game output redacts the active token in events and the log, and exit clears running state', async t => {
   const h = harness(t);
   await h.actions.launch({ id: instance.id });

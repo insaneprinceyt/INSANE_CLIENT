@@ -17,6 +17,7 @@ let window, store, accounts, engine, content, busy = false, child = null, runnin
 let activeSecrets = [];
 let lastProgress = 0;
 let initialized = false;
+const stopRequests = new WeakSet();
 const redact = value => {
   let result = String(value ?? '').slice(0, 12000);
   for (const secret of activeSecrets) if (secret?.length > 3) result = result.split(secret).join('[redacted]');
@@ -96,14 +97,20 @@ async function launch(id) {
       processHandle.stdout?.on('data', writeLog);
       processHandle.stderr?.on('data', writeLog);
       let finished = false;
-      const finish = code => {
+      const finish = (code = null, signal = null, error = null) => {
         if (finished) return; finished = true;
         if (child === processHandle) { child = null; runningInstanceId = null; }
-        writeLog(`Minecraft exited${typeof code === 'number' ? ` with code ${code}` : ''}.`);
+        const reason = stopRequests.has(processHandle) ? 'stopped' : error ? 'error' : 'exited';
+        stopRequests.delete(processHandle);
+        const message = error ? redact(error.message).slice(0, 700) : undefined;
+        writeLog(`Minecraft exited${typeof code === 'number' ? ` with code ${code}` : signal ? ` from ${signal}` : ''}.`);
+        emit({ type: 'game', running: false, instanceId: id, reason,
+          exitCode: Number.isInteger(code) ? code : null, signal: typeof signal === 'string' ? signal : null,
+          ...(message ? { message } : {}) });
         activeSecrets = [];
-        emit({ type: 'game', running: false, instanceId: id }); emit({ type: 'state' });
+        emit({ type: 'state' });
       };
-      processHandle.once('error', error => { writeLog(`Minecraft could not run: ${error.message}`); finish(); });
+      processHandle.once('error', error => { writeLog(`Minecraft could not run: ${error.message}`); finish(null, null, error); });
       processHandle.once('exit', finish);
       // Install lifecycle handlers before optional disk writes: a full disk
       // must not leave a finished process permanently marked as running.
@@ -112,7 +119,7 @@ async function launch(id) {
       try { store.update(id, { lastPlayed: new Date().toISOString() }); }
       catch { writeLog('The game started, but its last-played time could not be saved.'); }
       emit({ type: 'game', running: true, instanceId: id });
-      if (processHandle.exitCode !== null) finish(processHandle.exitCode);
+      if (processHandle.exitCode !== null || processHandle.signalCode) finish(processHandle.exitCode, processHandle.signalCode);
       return { started: true };
     } catch (error) { activeSecrets = []; throw error; }
   });
@@ -120,7 +127,9 @@ async function launch(id) {
 function terminateGame() {
   const game = child;
   if (!game) return;
-  game.kill('SIGTERM');
+  stopRequests.add(game);
+  try { if (!game.kill('SIGTERM')) stopRequests.delete(game); }
+  catch (error) { stopRequests.delete(game); throw error; }
   const timer = setTimeout(() => { if (child === game) game.kill('SIGKILL'); }, 7000);
   timer.unref();
 }
