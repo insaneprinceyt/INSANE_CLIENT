@@ -1,6 +1,6 @@
 import {readFile, readdir, mkdir, rm, writeFile, copyFile} from 'node:fs/promises';
 import {join, relative, extname} from 'node:path';
-const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf', '.webp': 'image/webp', '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8'};
+const types = {'.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf', '.webp': 'image/webp', '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8'};
 const assets = {};
 async function visit(directory) {
   for (const item of await readdir(directory, {withFileTypes: true})) {

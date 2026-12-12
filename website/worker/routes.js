@@ -52,7 +52,7 @@ export default {
     }
     const release = Object.values(RELEASES).find(file => file.path === url.pathname);
     if (release) return download(request, env, release);
-    const pageRoutes = { '/': '/android.html', '/android': '/android.html', '/desktop': '/desktop.html', '/preview': '/index.html' };
+    const pageRoutes = { '/': '/home.html', '/android': '/android.html', '/desktop': '/desktop.html', '/preview': '/index.html' };
     const route = url.pathname === '/' ? '/' : url.pathname.replace(/\/$/, '');
     const path = pageRoutes[route] || url.pathname;
     const asset = ASSETS[path];
