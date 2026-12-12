@@ -2,7 +2,7 @@
 
 The homepage at / has a responsive menu, desktop screenshot switcher, feature overview, FAQ and platform chooser. The screenshots use sample instances. The hero artwork was generated for this site. Anton is self-hosted under the included Open Font License.
 
-Use /android and /desktop for downloads and /preview for the Android browser demo. Run npm run build to embed public files into the Worker. Keep the existing R2 binding for the Android APK and source downloads.
+Use /android and /desktop for downloads. Run npm run build to embed public files into the Worker. Keep the existing R2 binding for the Android APK and source downloads.
 
 
 
@@ -20,5 +20,3 @@ The desktop files stay on GitHub; the Android APK/source routes and R2 objects r
 ## Android downloads
 
 The public `/android` page provides the signed Android development APK and corresponding source. Release binaries are held in the Sites-provisioned R2 `BUCKET` binding; they are streamed to the browser with attachment headers and byte-range support. See `worker/releases.json` for exact filenames, sizes and SHA-256 digests. Device and gameplay testing remain unverified, as described in the included build report.
-
-The original browser preview lives in `public/`. Run `npm run build` to package the preview, download page and Worker routes into `dist/server/index.js` and `dist/.openai/hosting.json`. The build has no package dependencies. The hosting manifest preserves the same public Sites project and uses its R2 bucket.
