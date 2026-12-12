@@ -12,9 +12,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
-      - run: ./gradlew :Hyper_Launcher_v3:assembleFullDebug -PredPreview=true --max-workers=3 --console=plain
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+      - run: bash gradlew :Hyper_Launcher_v3:assembleFullDebug -PredPreview=true --max-workers=3 --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: android-red
