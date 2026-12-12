@@ -12,7 +12,7 @@ const clientHash = '171ff34b58cc81c13d334ff4204c5f8472cb895af53397e3811b605feea0
 const clientSize = 36634427;
 const svg = await fs.readFile(path.join(assets, 'logo.svg'));
 const mark = await sharp(svg).resize(760, 510, { fit: 'inside' }).png().toBuffer();
-const icon = await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#111814' } })
+const icon = await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#090809' } })
   .composite([{ input: mark, gravity: 'centre' }]).png().toBuffer();
 await fs.writeFile(path.join(assets, 'icon.png'), await sharp(icon).resize(512).png().toBuffer());
 

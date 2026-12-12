@@ -13,7 +13,7 @@ const master = fs.readFileSync(path.join(root, 'assets/branding/insane-mark.svg'
 const layers = [...master.matchAll(/<path fill="([^"]+)" d="([^"]+)"\s*\/>/g)]
   .map(([, fill, d]) => ({ fill, d }));
 if (layers.length !== 8) throw new Error('Review the master SVG before exporting changed geometry.');
-const background = '#101916';
+const background = '#090809';
 const xml = '<?xml version="1.0" encoding="utf-8"?>\n';
 const xmlns = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 function write(file, text) {
@@ -75,7 +75,7 @@ for (const [density, scale] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhd
 raster(svg(`<rect width="108" height="108" fill="${background}"/><g transform="translate(12.64 25.84) scale(.88)">${svgPaths(false)}</g>`), 512, path.join(main, 'ic_launcher-playstore.png'));
 write(path.join(root, 'assets/branding/insane-icon.svg'), legacySvg() + '\n');
 // This tracked copy is synchronized to the public website during release.
-write(path.join(root, 'website/public/assets/logo.svg'), svg(`<title>INSANE CLIENT — emerald IC monogram</title><g transform="translate(1 16)">${svgPaths(false)}</g>`, 96) + '\n');
+write(path.join(root, 'website/public/assets/logo.svg'), svg(`<title>INSANE CLIENT — crimson IC monogram</title><g transform="translate(1 16)">${svgPaths(false)}</g>`, 96) + '\n');
 Promise.all(exportsPending).then(() => {
   console.log('Exported Android vector, adaptive, themed, notification and store icons from insane-mark.svg.');
 }).catch(error => { console.error(error.message); process.exitCode = 1; });

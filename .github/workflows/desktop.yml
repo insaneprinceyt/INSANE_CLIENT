@@ -197,7 +197,7 @@ jobs:
           cat > desktop-release-notes.md <<'NOTES'
           INSANE CLIENT desktop preview for Windows x64, Linux x64, and macOS Intel / Apple Silicon.
 
-          New in 1.2.0: search instances by name or Minecraft version, sort by name or recently played, and filter installed mods/resource packs/shaders by filename and enabled state. Launch failures and unexpected game exits now clear the progress indicator and offer logs and a deliberate retry. Normal stops are reported separately.
+          New in 1.2.1: red and black styling and a crimson IC logo. You can search instances by name or Minecraft version, sort by name or recently played, and filter installed mods/resource packs/shaders by filename and enabled state. Launch failures and unexpected game exits now clear the progress indicator and offer logs and a deliberate retry. Normal stops are reported separately.
 
           Includes the compact Hyper-inspired dashboard, direct built-in Minecraft 1.21.11 INSANE CLIENT preset setup, isolated Vanilla/Fabric instances, verified game and Java downloads, local and Ely.by accounts, and Modrinth add-ons. Existing desktop data retains the same application identity and directory.
 

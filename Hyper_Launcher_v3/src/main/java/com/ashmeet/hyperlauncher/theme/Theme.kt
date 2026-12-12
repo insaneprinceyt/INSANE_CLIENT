@@ -80,7 +80,17 @@ fun PojavTheme(
         themePref == "dynamic" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        else -> getMonochromeColorScheme(primaryColor, isDark)
+        isDark -> getMonochromeColorScheme(primaryColor, true).copy(
+            primary = Color(0xFFFF6964), onPrimary = Color(0xFF240305),
+            primaryContainer = Color(0xFF651419), onPrimaryContainer = Color(0xFFFFE6E5),
+            secondary = Color(0xFFFFADA9), onSecondary = Color(0xFF310608),
+            secondaryContainer = Color(0xFF43171B), onSecondaryContainer = Color(0xFFFFDAD8),
+            background = Color(0xFF070708), surface = Color(0xFF0B0A0B),
+            surfaceContainerLowest = Color(0xFF070708), surfaceContainerLow = Color(0xFF111011),
+            surfaceContainer = Color(0xFF191719), surfaceContainerHigh = Color(0xFF242123),
+            surfaceContainerHighest = Color(0xFF302B2D), surfaceTint = Color(0xFFFF6964)
+        )
+        else -> getMonochromeColorScheme(primaryColor, false)
     }
 
     UpdateSystemBars(isDark, view)

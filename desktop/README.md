@@ -8,13 +8,13 @@ A Minecraft Java launcher for **Windows 10/11, Linux and macOS**, with a dark Mi
 
 The desktop layout takes inspiration from Hyper Launcher's compact landscape interface: an account toolbar, instance list, add-on tools and a selected-instance Launch panel, with INSANE's own IC logo and dark theme.
 
-**1.2.0 preview** · [Desktop releases](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.2.0) · [INSANE Discord](https://discord.gg/kuKFvZFka) · [Report a problem](https://github.com/insaneprinceyt/INSANE_CLIENT/issues)
+**1.2.1 preview** · [Desktop releases](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.2.1) · [INSANE Discord](https://discord.gg/kuKFvZFka) · [Report a problem](https://github.com/insaneprinceyt/INSANE_CLIENT/issues)
 
-New in 1.2.0: search instances by name or Minecraft version and sort by name or recently played. Find installed mods, resource packs and shaders by filename and enabled state. Failed launches and unexpected game exits now clear the progress indicator and offer logs and a deliberate retry; normal Stop actions are identified separately. Updating from desktop 1.0.0 or 1.1.0 keeps the same application identity and data directory.
+New in 1.2.1: red and black styling and a crimson IC logo. You can search instances by name or Minecraft version and sort by name or recently played. Find installed mods, resource packs and shaders by filename and enabled state. Failed launches and unexpected game exits now clear the progress indicator and offer logs and a deliberate retry; normal Stop actions are identified separately. Updating from desktop 1.0.0 or 1.1.0 keeps the same application identity and data directory.
 
 Install or verify the built-in INSANE CLIENT preset directly from Home, Instances or **Built-in pack**, before adding an account. Setup reuses an existing preset instance, and a failed download can be retried without creating another instance.
 
-![Desktop 1.1.0 dashboard with sample instances](docs/screenshots/desktop-1.1.png)
+![Desktop 1.2.1 dashboard with sample instances](docs/screenshots/desktop-1.2.1.png)
 
 *The desktop interface with sample instances used during UI verification.*
 

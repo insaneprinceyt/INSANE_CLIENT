@@ -1,6 +1,6 @@
 # INSANE CLIENT logo
 
-The emerald and glacier-white IC monogram is the launcher identity. `insane-mark.svg`
+The crimson and white IC monogram is the launcher identity. `insane-mark.svg`
 is the editable geometry; `insane-icon.svg` adds the dark app-icon background.
 The design was developed with image generation and rebuilt as clean vector paths
 so it remains sharp in Android UI and at small sizes.

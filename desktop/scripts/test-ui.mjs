@@ -39,7 +39,7 @@ try {
     const calls = [];
     const files = new Map();
     const state = {
-      app: { name: 'INSANE CLIENT', version: '1.2.0', platform: 'linux', arch: 'x64', discord: 'https://discord.gg/kuKFvZFka', microsoftConfigured: false },
+      app: { name: 'INSANE CLIENT', version: '1.2.1', platform: 'linux', arch: 'x64', discord: 'https://discord.gg/kuKFvZFka', microsoftConfigured: false },
       settings: { javaPath: '', memoryMb: 4096, showSnapshots: false, theme: 'dark' },
       accounts: [], selectedAccountId: null, instances: [], selectedInstanceId: null, busy: false, runningInstanceId: null
     };
