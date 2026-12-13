@@ -183,6 +183,7 @@ fun InstanceDirectoryContent(
         }
     }
 
+    val importOldData = rememberOldDataImport(instanceRoot) { currentDir?.let(loadFiles) }
     val importFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -477,6 +478,13 @@ fun InstanceDirectoryContent(
                 },
                 icon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
                 text = { Text(text = translatedText("New Folder")) },
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            FloatingActionButtonMenuItem(
+                onClick = { onDismiss(); importOldData() },
+                icon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
+                text = { Text("Import Old Data") },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
