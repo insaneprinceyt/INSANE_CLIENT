@@ -50,6 +50,7 @@ export default {
     if (!['GET', 'HEAD'].includes(request.method)) {
       return new Response('Method not allowed', {status: 405, headers: {'Allow': 'GET, HEAD'}});
     }
+    if (url.pathname === RELEASES.apk.path) return Response.redirect(new URL("/android", url).href, 302);
     const release = Object.values(RELEASES).find(file => file.path === url.pathname);
     if (release) return download(request, env, release);
     const pageRoutes = { '/': '/home.html', '/android': '/android.html', '/desktop': '/desktop.html' };
