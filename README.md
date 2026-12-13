@@ -37,7 +37,7 @@ Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See t
 
 ## Android features
 
-Android **2.2.7 Red / code 24** fixes phone-only data import in Settings. The 2.2.5 changes improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). [Download Android Red](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.7) for the red and black interface. This signed preview installs separately. Keep Classic 2.2.4 installed for your worlds and settings. Device testing is pending. An in-place Classic update requires the original signing key. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
+Android **2.2.8 Red / code 25** adds private messaging, direct calls and signed update checks. The 2.2.5 changes improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). [Download Android Red](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.8) for the red and black interface. This signed preview installs separately. Keep Classic 2.2.4 installed for your worlds and settings. Device testing is pending. An in-place Classic update requires the original signing key. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
 
 Full-client and Friends compatibility depends on matching upstream builds. See the [checked version support](docs/COMPATIBILITY.md); the current INSANE client and World Host do not yet share a supported Minecraft version.
 
@@ -56,12 +56,12 @@ The dedicated Hyper Client option remains removed. **Fabric + INSANE CLIENT** is
 
 ## Install on Android
 
-1. Download [Red 2.2.7](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 or 2.2.6 and installs alongside Classic. Keep Classic installed.
+1. Download [Red 2.2.8](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 through 2.2.7 and installs alongside Classic. Keep Classic installed.
 2. Close Minecraft and select a matching destination instance in Red.
 3. Open the folder icon → **+ → Import Old Data → Choose folder**. In the Files sidebar choose Classic 2.2.4 and select the old instance under instances, shared_dir or .minecraft. If Classic is hidden, select an accessible backup.
 4. Wait for the copy count. Check Saves before playing. Existing names are skipped. Only import mods you trust. Accounts, inaccessible private data and deleted worlds cannot be imported.
 
-Red package `com.insaneclient.launcher.red` · 2.2.7 · code 24. Physical device validation is pending.
+Red package `com.insaneclient.launcher.red` · 2.2.8 · code 25. Physical device validation is pending.
 
 ### Device requirements
 
@@ -107,7 +107,13 @@ The native loader guards missing callbacks and namespaces, and preserves callbac
 
 ## New in 2.2.0: Friends & Worlds
 
-Open **Home → Friends & Worlds**, select a compatible **Fabric Java instance** and a **Microsoft account that owns Java Edition**, then choose **Install World Host**. The launcher finds a supported release for that exact Minecraft version and verifies its size and SHA-512 hash before adding it to the instance.
+**Private chat in Android Red** — Open Friends & Worlds → Friends / Chat / Voice. Enter a nickname and share your one-time invite privately. The second device enters its own label and accepts the code within 15 minutes. Labels are local. Verify who you are pairing with outside the app. Removal disconnects both devices. Clearing app storage loses the list.
+
+Messages use AES-GCM with a key derived from the private invite. The relay serves the last 80 packets for up to 24 hours. Pairs expire after 30 days of inactivity. Voice uses WebRTC with Cloudflare STUN and no TURN relay. Keep both chats open. Direct connections can reveal IP addresses to peers and can fail on some networks. Allow the microphone only for calls. Calls and gameplay still require physical-device testing.
+
+**Updates** — Red checks the website manifest once a day on startup. Approve downloads manually, then confirm installation in Android. The APK must match the expected hash, app ID, version code and installed signing certificate.
+
+**In-game world invites** — Open **Home → Friends & Worlds**, select a compatible **Fabric Java instance** and a **Microsoft account that owns Java Edition**, then choose **Install World Host**. The launcher finds a supported release for that exact Minecraft version and verifies its size and SHA-512 hash before adding it to the instance.
 
 1. Tap **Launch Minecraft**, then open **Multiplayer → Friends → Add Friend**. Both players must add each other.
 2. The host opens a singleplayer world, pauses and chooses **Open to Friends**.
@@ -115,7 +121,7 @@ Open **Home → Friends & Worlds**, select a compatible **Fabric Java instance**
 
 Use the same Minecraft version and matching required mods. In World Host settings, enable **Whitelist Joins** for friends-only access and keep security set to **Secure**.
 
-The friends list and invitations belong to World Host's **in-game UI**. This setup does not support Rust Edition, local accounts or Ely.by accounts. No supported release is currently available for Minecraft 26.x. Existing or disabled World Host copies must be reviewed in **Manage installed mods** before installing another copy.
+The world-sharing friends list and invitations belong to World Host's **in-game UI**. This setup does not support Rust Edition, local accounts or Ely.by accounts. No supported release is currently available for Minecraft 26.x. Existing or disabled World Host copies must be reviewed in **Manage installed mods** before installing another copy.
 
 World Host is an optional [MIT-licensed mod](https://github.com/Gaming32/world-host), downloaded from [Modrinth](https://modrinth.com/mod/world-host). Its default connection service is the third-party relay `world-host.jemnetworks.com`. **Two-device hosting and joining on Android remain unverified.** See the [friends setup guide](docs/FRIENDS.md) for compatibility and troubleshooting.
 
