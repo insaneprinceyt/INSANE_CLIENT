@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
+settings="$root/Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/fragments/settings/LauncherPreferenceMiscellaneousFragment.kt"
+grep -q 'rememberOldDataImport(destination)' "$settings"
+if grep -q 'DataMigrator(' "$settings"; then exit 1; fi
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 cd "$work"
@@ -37,7 +40,7 @@ class Rows(val files:Array<File>):java.io.Closeable {
 fun main()=runBlocking {
  val tmp=Files.createTempDirectory("phone").toFile()
  try {
- val green=File(tmp,"green");val red=File(tmp,"red");val priv=File(tmp,"private")
+ val green=File(tmp,"green/shared_dir");val red=File(tmp,"red");val priv=File(tmp,"private")
  val names=listOf("saves/W/level.dat","saves/W/region/a","mods/a.jar","options.txt","resourcepacks/a.zip","shaderpacks/b.zip","skins/a.png","capes/a.png")
  for(n in names+"accounts.json"){val f=File(green,n);f.parentFile.mkdirs();f.writeText(n)}
  fun importer(dir:File)=OldDataImport(ContentResolver(),Uri(dir),red,priv)

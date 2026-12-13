@@ -273,10 +273,10 @@ fun MiscSettingsScreen(
 
             visibleItems.add {
                 SettingsActionItem(
-                    title = translatedText(stringResource(R.string.preference_data_migration_title)),
-                    summary = translatedText(stringResource(R.string.preference_data_migration_summary)),
+                    title = "Import Old Data",
+                    summary = "Copy worlds, mods and packs from Green 2.2.4 or a backup into the selected instance.",
                     icon = Icons.AutoMirrored.Filled.Input,
-                    warningTooltip = "Data migration may overwrite existing instances and control maps. Ensure you have backups before proceeding.",
+                    warningTooltip = "Keep Green installed. Existing names are skipped.",
                     onClick = onRunDataMigrationClick
                 )
             }

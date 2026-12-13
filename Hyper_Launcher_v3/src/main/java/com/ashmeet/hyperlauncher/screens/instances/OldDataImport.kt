@@ -73,7 +73,7 @@ private class OldDataImport(
     private suspend fun install(item: Entry, folder: String) {
         val base = if (folder in setOf("skins", "capes")) privateDir else game
         val parent = if (folder.isEmpty()) base else File(base, folder)
-        check(parent.canonicalFile == File(base.canonicalFile, folder))
+        if (folder.isNotEmpty()) check(parent.canonicalFile == File(base.canonicalFile, folder))
         check(parent.isDirectory || parent.mkdirs())
         val dest = File(parent, item.name)
         if (dest.exists()) { skipped++; return }
@@ -145,7 +145,7 @@ internal fun rememberOldDataImport(game: File?, refresh: () -> Unit): () -> Unit
         text = {
             Text(when {
                 busy -> "Copying… Keep this screen open."
-                start -> "Close Minecraft. In Files, open the side menu and choose Green (2.2.4) → instances → your instance, shared_dir or .minecraft. You can also choose a backup folder.\n\nCopies worlds, mods, packs, shaders and options.txt into this instance. Accessible skins and capes folders go to your library. Existing names are skipped. Only use trusted mods."
+                start -> "Close Minecraft. In Files, choose INSANE CLIENT (Debug) 2.2.4 → shared_dir → Use this folder. For a separate instance, choose its folder under instances instead. You can also choose a backup folder.\n\nCopies worlds, mods, packs, shaders and options.txt into this instance. Accessible skins and capes folders go to your library. Existing names are skipped. Only use trusted mods."
                 else -> state
             }, Modifier.verticalScroll(rememberScrollState()))
         },
@@ -156,5 +156,5 @@ internal fun rememberOldDataImport(game: File?, refresh: () -> Unit): () -> Unit
         },
         dismissButton = { if (start) TextButton(onClick = { state = "" }) { Text("Cancel") } }
     )
-    return { if (game != null) state = "start" }
+    return { state = if (game != null) "start" else "Create or select a Minecraft instance on the home screen first. Then return here to import." }
 }

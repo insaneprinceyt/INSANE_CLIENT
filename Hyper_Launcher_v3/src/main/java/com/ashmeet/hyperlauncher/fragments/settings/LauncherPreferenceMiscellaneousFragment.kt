@@ -15,12 +15,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.runtime.remember
+import com.ashmeet.hyperbackend.instances.Instances
 import net.ashmeet.hyperlauncher.R
 import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreferences
 import com.ashmeet.hyperlauncher.screens.settings.MiscSettingsScreen
 import com.ashmeet.hyperlauncher.theme.PojavTheme
-import com.ashmeet.hyperbackend.tasks.DataMigrator
+import com.ashmeet.hyperlauncher.screens.instances.rememberOldDataImport
 
 class LauncherPreferenceMiscellaneousFragment : Fragment(), SharedPreferences.OnSharedPreferenceChangeListener {
 
@@ -30,12 +31,6 @@ class LauncherPreferenceMiscellaneousFragment : Fragment(), SharedPreferences.On
         mIsMicPermissionGranted = isGranted
         if (!isGranted) {
             Toast.makeText(requireContext(), R.string.notification_permission_toast, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private val mDataMigrationLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            DataMigrator(requireActivity(), uri).migrateData()
         }
     }
 
@@ -52,22 +47,15 @@ class LauncherPreferenceMiscellaneousFragment : Fragment(), SharedPreferences.On
         return ComposeView(requireContext()).apply {
             setContent {
                 PojavTheme {
+                    val destination = remember { Instances.loadSelectedInstance()?.gameDirectory }
+                    val importData = rememberOldDataImport(destination) {}
                     MiscSettingsScreen(
                         onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
                         isMicrophonePermissionGranted = mIsMicPermissionGranted,
                         onMicrophoneAccessClick = {
                             mRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
                         },
-                        onRunDataMigrationClick = {
-                            MaterialAlertDialogBuilder(requireContext())
-                                .setTitle(R.string.migration_progress_warning_title)
-                                .setMessage(R.string.migration_progress_warning_summary)
-                                .setPositiveButton(R.string.global_yes) { _, _ ->
-                                    mDataMigrationLauncher.launch(null)
-                                }
-                                .setNegativeButton(R.string.global_no, null)
-                                .show()
-                        }
+                        onRunDataMigrationClick = importData
                     )
                 }
             }
