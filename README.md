@@ -37,7 +37,7 @@ Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See t
 
 ## Android features
 
-Android **2.2.6 Red / code 23** adds phone-only data import. The 2.2.5 changes improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). [Download Android Red](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.6) for the red and black interface. This signed preview installs separately. Keep Classic 2.2.4 installed for your worlds and settings. Device testing is pending. An in-place Classic update requires the original signing key. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
+Android **2.2.7 Red / code 24** fixes phone-only data import in Settings. The 2.2.5 changes improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). [Download Android Red](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.7) for the red and black interface. This signed preview installs separately. Keep Classic 2.2.4 installed for your worlds and settings. Device testing is pending. An in-place Classic update requires the original signing key. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
 
 Full-client and Friends compatibility depends on matching upstream builds. See the [checked version support](docs/COMPATIBILITY.md); the current INSANE client and World Host do not yet share a supported Minecraft version.
 
@@ -56,12 +56,12 @@ The dedicated Hyper Client option remains removed. **Fabric + INSANE CLIENT** is
 
 ## Install on Android
 
-1. Download [Red 2.2.6](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 and installs alongside Classic. Keep Classic installed.
+1. Download [Red 2.2.7](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 or 2.2.6 and installs alongside Classic. Keep Classic installed.
 2. Close Minecraft and select a matching destination instance in Red.
 3. Open the folder icon → **+ → Import Old Data → Choose folder**. In the Files sidebar choose Classic 2.2.4 and select the old instance under instances, shared_dir or .minecraft. If Classic is hidden, select an accessible backup.
 4. Wait for the copy count. Check Saves before playing. Existing names are skipped. Only import mods you trust. Accounts, inaccessible private data and deleted worlds cannot be imported.
 
-Red package `com.insaneclient.launcher.red` · 2.2.6 · code 23. Physical device validation is pending.
+Red package `com.insaneclient.launcher.red` · 2.2.7 · code 24. Physical device validation is pending.
 
 ### Device requirements
 
