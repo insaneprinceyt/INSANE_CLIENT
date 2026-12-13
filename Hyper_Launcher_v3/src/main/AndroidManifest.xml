@@ -29,6 +29,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="PackageVisibilityPolicy,QueryAllPackagesPermission" />
 
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:name="com.ashmeet.hyperlauncher.activity.PojavApplication"
         android:allowBackup="true"
@@ -158,6 +159,13 @@
         <meta-data
             android:name="fclPlugin"
             android:value="true" />
+        <activity android:name="com.ashmeet.hyperlauncher.activity.FriendsChatActivity"
+            android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.updates"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/red_update_paths" />
+        </provider>
     </application>
     <queries>
         <package android:name="git.mojo.ffmpeg"/>

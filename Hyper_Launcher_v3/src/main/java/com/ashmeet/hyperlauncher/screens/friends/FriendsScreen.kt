@@ -56,6 +56,8 @@ fun FriendsScreen(
     onChooseAccount: () -> Unit,
     onRefresh: () -> Unit,
     onInstall: () -> Unit,
+    onChat: () -> Unit,
+    onUpdate: () -> Unit,
     onLaunch: () -> Unit,
     onManageMods: () -> Unit
 ) {
@@ -77,7 +79,7 @@ fun FriendsScreen(
                 Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(translatedText("Friends & Worlds"), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        translatedText("Play together with World Host"),
+                        translatedText("INSANE CLIENT  /  SOCIAL"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -94,6 +96,18 @@ fun FriendsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val setup: @Composable () -> Unit = {
+                        FriendsCard {
+                            Text("Private friends", style = MaterialTheme.typography.titleLarge)
+                            Text("Pair by invite code. Chat or start a voice call while both friends have the chat open.", style = MaterialTheme.typography.bodyMedium)
+                            Button(onClick = onChat, modifier = Modifier.fillMaxWidth(),
+                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFBF1834), contentColor = Color.White)) {
+                                Text("Friends  /  Chat  /  Voice")
+                            }
+                            if (net.ashmeet.hyperlauncher.BuildConfig.APPLICATION_ID == "com.insaneclient.launcher.red") {
+                                TextButton(onClick = onUpdate, enabled = !busy) { Text("Check for updates") }
+                            }
+                        }
                         FriendsCard {
                             Text(translatedText("Your setup"), style = MaterialTheme.typography.titleMedium)
                             SelectionRow(
@@ -149,7 +163,7 @@ fun FriendsScreen(
                             }
                             if (installedVersion == null) {
                                 Button(onClick = onInstall, enabled = canInstall && !busy, modifier = Modifier.fillMaxWidth()) {
-                                    Text(translatedText(if (busy) "Please wait…" else "Install World Host"))
+                                    Text(translatedText(if (busy) "Please wait…" else "Install World Host & play"))
                                 }
                             }
                             Button(onClick = onLaunch, enabled = canLaunch && !busy, modifier = Modifier.fillMaxWidth()) {
@@ -177,7 +191,7 @@ fun FriendsScreen(
                         FriendsCard {
                             Text(translatedText("Share a world address"), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                translatedText("The host can run /worldhost ip in Minecraft and send the address to a friend. The friend uses Multiplayer → Direct Connection. Both need the same game version, matching required mods and Microsoft Java accounts."),
+                                translatedText("Run /worldhost ip in Minecraft and send the address privately to your paired friend. Launcher pairing does not add a World Host friend. The friend uses Multiplayer → Direct Connection. Both need the same game version, matching required mods and Microsoft Java accounts."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

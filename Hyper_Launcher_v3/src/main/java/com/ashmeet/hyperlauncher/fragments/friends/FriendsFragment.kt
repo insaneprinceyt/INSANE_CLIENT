@@ -85,6 +85,9 @@ class FriendsFragment : Fragment() {
                         onChooseAccount = { navigate(AuthHostFragment::class.java, AuthHostFragment.TAG) },
                         onRefresh = { refresh() },
                         onInstall = { install() },
+                        onChat = { startActivity(android.content.Intent(requireContext(),
+                            com.ashmeet.hyperlauncher.activity.FriendsChatActivity::class.java)) },
+                        onUpdate = { com.ashmeet.hyperlauncher.activity.RedUpdates.check(requireActivity(), true) },
                         onLaunch = { launchMinecraft() },
                         onManageMods = { navigate(InstanceDirectoryFragment::class.java, InstanceDirectoryFragment.TAG) }
                     )
@@ -219,6 +222,7 @@ class FriendsFragment : Fragment() {
                 ProgressKeeper.submitProgress(INSTALL_PROGRESS, -1, -1)
                 installing = false
                 busy = false
+                if (isResumed && view != null && installed?.matches(target) == true) launchMinecraft()
             }
         }
     }

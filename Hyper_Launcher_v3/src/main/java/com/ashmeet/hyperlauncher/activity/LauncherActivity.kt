@@ -214,6 +214,7 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
         savedInstanceState?.remove("android:support:fragments")
         savedInstanceState?.remove("androidx:fragment:1")
         super.onCreate(savedInstanceState)
+        RedUpdates.check(this, false)
         LauncherComposeHelper.setContent(
             this,
             { mSettingButtonListener.onClick(null) },
