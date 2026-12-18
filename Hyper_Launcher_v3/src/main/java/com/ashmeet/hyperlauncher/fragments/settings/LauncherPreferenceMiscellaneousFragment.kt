@@ -55,6 +55,7 @@ class LauncherPreferenceMiscellaneousFragment : Fragment(), SharedPreferences.On
                         onMicrophoneAccessClick = {
                             mRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
                         },
+                        onCheckUpdates = { com.ashmeet.hyperlauncher.activity.RedUpdates.check(requireActivity(), true) },
                         onRunDataMigrationClick = importData
                     )
                 }

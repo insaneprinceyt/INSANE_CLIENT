@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
@@ -105,7 +104,7 @@ fun MainMenuFragmentCompose(
     onContentInstallerClick: () -> Unit = {},
     onInstanceDirectoryClick: () -> Unit = {},
     onRecordingsGalleryClick: () -> Unit = {},
-    onFriendsClick: () -> Unit = {},
+    onDataPacksClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
@@ -217,7 +216,7 @@ fun MainMenuFragmentCompose(
                     ActionCardsContent(
                         hideActionButtons = hideActionButtons,
                         isPortrait = isPortrait,
-                        onFriendsClick = onFriendsClick,
+                        onDataPacksClick = onDataPacksClick,
                         onAboutClick = onAboutClick,
                         onSocialMediaClick = onSocialMediaClick,
                         onCustomControlsClick = onCustomControlsClick,
@@ -270,7 +269,7 @@ fun MainMenuFragmentCompose(
                             ActionCardsContent(
                                 hideActionButtons = hideActionButtons,
                                 isPortrait = isPortrait,
-                                onFriendsClick = onFriendsClick,
+                                onDataPacksClick = onDataPacksClick,
                                 onAboutClick = onAboutClick,
                                 onSocialMediaClick = onSocialMediaClick,
                                 onCustomControlsClick = onCustomControlsClick,
@@ -311,7 +310,7 @@ fun MainMenuFragmentCompose(
 
 @Composable
 private fun ActionCardsContent(
-    onFriendsClick: () -> Unit,
+    onDataPacksClick: () -> Unit,
     hideActionButtons: Boolean,
     isPortrait: Boolean,
     onAboutClick: () -> Unit,
@@ -334,10 +333,10 @@ private fun ActionCardsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(60.dp),
-                title = translatedText("Friends & Worlds"),
-                icon = Icons.Rounded.People,
+                title = translatedText("Data packs"),
+                icon = Icons.Rounded.Folder,
                 position = CardPosition.TOP,
-                onClick = onFriendsClick
+                onClick = onDataPacksClick
             )
             ActionCard(
                 modifier = Modifier.fillMaxWidth().height(60.dp),

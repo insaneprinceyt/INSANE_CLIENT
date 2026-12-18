@@ -50,6 +50,7 @@ fun MiscSettingsScreen(
     onBack: () -> Unit,
     isMicrophonePermissionGranted: Boolean,
     onMicrophoneAccessClick: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onRunDataMigrationClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -267,6 +268,17 @@ fun MiscSettingsScreen(
                         summary = translatedText(stringResource(R.string.preference_microphone_access_description)),
                         icon = Icons.Default.Mic,
                         onClick = onMicrophoneAccessClick
+                    )
+                }
+            }
+
+            if (net.ashmeet.hyperlauncher.BuildConfig.APPLICATION_ID == "com.insaneclient.launcher.red") {
+                visibleItems.add {
+                    SettingsActionItem(
+                        title = "Check for updates",
+                        summary = "Check for a signed Red launcher update.",
+                        icon = Icons.AutoMirrored.Filled.Input,
+                        onClick = onCheckUpdates
                     )
                 }
             }

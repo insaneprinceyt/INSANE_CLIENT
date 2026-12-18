@@ -45,9 +45,19 @@ async function download(request, env, release) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/pair") return pair(request, env.DB);
+    if (url.pathname === '/api/pair' || url.pathname === '/connect.html' || url.pathname === '/connect.js') {
+      return new Response('Launcher chat has been retired.', {status: 410});
+    }
+    // Continue expiring records from the retired service on the original schedule.
+    if (ctx && env.DB && url.pathname === '/android') {
+      const now = Date.now();
+      ctx.waitUntil(env.DB.batch([
+        env.DB.prepare('DELETE FROM packets WHERE stamp < ?').bind(now - 86400000),
+        env.DB.prepare('DELETE FROM pairs WHERE expires < ?').bind(now)
+      ]));
+    }
     if (!['GET', 'HEAD'].includes(request.method)) {
       return new Response('Method not allowed', {status: 405, headers: {'Allow': 'GET, HEAD'}});
     }
@@ -71,55 +81,3 @@ export default {
     }});
   }
 };
-
-// Invite and device secrets are generated in the launcher. Store only hashes and ciphertext.
-let ready
-async function pair(req, db) {
-  const result=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
-  if(req.method!=='POST'||req.headers.get('Content-Type')!=='application/json'||Number(req.headers.get('Content-Length')||99999)>20000)return result({},400)
-  const input=await req.json().catch(()=>null)
-  const {room,device:token,action,after=0,box}=input||{}
-  if(![room,token].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s))||!Number.isSafeInteger(after)||after<0)return result({},400)
-  const device=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('')
-  const now=Date.now()
-  const sql=(s,...args)=>db.prepare(s).bind(...args)
-  if(!ready)ready=db.batch([
-    db.prepare('CREATE TABLE IF NOT EXISTS pairs (id TEXT PRIMARY KEY, owner TEXT, guest TEXT, expires INTEGER, sent INTEGER DEFAULT 0)'),
-    db.prepare('CREATE TABLE IF NOT EXISTS packets (seq INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT, sender INTEGER, stamp INTEGER, box TEXT)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS pair_messages ON packets(room,seq)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS pair_expiry ON pairs(expires)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS packet_expiry ON packets(stamp)')
-  ]).catch(e=>{ready=null;throw e})
-  await ready
-  if(action==='create'||Math.random()<0.03)await db.batch([
-    sql('DELETE FROM packets WHERE seq IN (SELECT seq FROM packets WHERE stamp<? LIMIT 200)',now-86400000),
-    sql('DELETE FROM pairs WHERE id IN (SELECT id FROM pairs WHERE expires<? LIMIT 100)',now)
-  ])
-  if(action==='create'){
-    const counts=await sql('SELECT COUNT(*) AS n FROM (SELECT id FROM pairs LIMIT 10000)').first()
-    if(counts.n>=10000)return result({},429)
-    const made=await sql('INSERT OR IGNORE INTO pairs(id,owner,expires) VALUES(?,?,?)',room,device,now+900000).run()
-    return result({},made.meta.changes?200:409)
-  }
-  if(action==='join')await sql('UPDATE pairs SET guest=?,expires=? WHERE id=? AND expires>? AND owner<>? AND guest IS NULL',device,now+2592000000,room,now,device).run()
-  const row=await sql('SELECT owner,guest FROM pairs WHERE id=? AND expires>? AND (owner=? OR guest=?)',room,now,device,device).first()
-  if(!row)return result({},403)
-  const side=Number(row.guest===device)
-  if(action==='remove'){
-    await db.batch([sql('DELETE FROM pairs WHERE id=?',room),sql('DELETE FROM packets WHERE room=?',room)])
-    return result({})
-  }
-  if(action==='send'){
-    if(!row.guest||typeof box!=='string'||!/^[A-Za-z0-9+/=]{38,18000}$/.test(box))return result({},400)
-    const sent=await sql('UPDATE pairs SET sent=?,expires=? WHERE id=? AND sent<?',now,now+2592000000,room,now-250).run()
-    if(!sent.meta.changes)return result({},429)
-    await db.batch([
-      sql('INSERT INTO packets(room,sender,stamp,box) SELECT id,?,?,? FROM pairs WHERE id=?',side,now,box,room),
-      sql('DELETE FROM packets WHERE room=? AND seq <= (SELECT seq FROM packets WHERE room=? ORDER BY seq DESC LIMIT 1 OFFSET 80)',room,room)
-    ])
-    return result({})
-  }
-  if(!['join','read'].includes(action))return result({},400)
-  const rows=await sql('SELECT seq,sender,stamp,box FROM packets WHERE room=? AND seq>? AND stamp>? ORDER BY seq LIMIT 80',room,after,now-86400000).all()
-  return result({paired:!!row.guest,side,now,messages:rows.results})
-}
