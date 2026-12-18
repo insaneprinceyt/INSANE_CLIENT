@@ -64,6 +64,7 @@ val hyperVersionSuffix = localProperties.getProperty("VERSION_NAME")
     ?: (project.findProperty("VERSION_NAME")?.toString() ?: "saturn")
 
 val redPreview = providers.gradleProperty("redPreview").orNull == "true"
+val redRelease = providers.gradleProperty("redRelease").orNull == "true"
 val isBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 
 configure<com.android.build.api.dsl.ApplicationExtension> {
@@ -159,11 +160,14 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         }
 
         getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            if (redRelease) applicationIdSuffix = ".red"
+            isDebuggable = false
+            // Keep reflective and JNI entry points consistent with existing Red installations.
+            isMinifyEnabled = !redRelease
+            isShrinkResources = !redRelease
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            resValue("string", "storageProviderAuthorities", "com.insaneclient.launcher.scoped.gamefolder")
-            resValue("string", "application_package", "com.insaneclient.launcher")
+            resValue("string", "storageProviderAuthorities", if (redRelease) "com.insaneclient.launcher.scoped.gamefolder.red" else "com.insaneclient.launcher.scoped.gamefolder")
+            resValue("string", "application_package", if (redRelease) "com.insaneclient.launcher.red" else "com.insaneclient.launcher")
         }
 
         create("gplay") {

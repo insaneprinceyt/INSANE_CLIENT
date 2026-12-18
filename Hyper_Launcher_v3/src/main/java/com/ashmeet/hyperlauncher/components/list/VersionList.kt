@@ -113,7 +113,8 @@ fun VersionList(
             ) {
                 items(filteredVersions, key = { it.id }) { version ->
                     val isMCCompatible = instanceVersion != null && version.gameVersions.any { isMcVersionCompatible(instanceVersion, it) }
-                    val isLoaderCompatible = selectedType == ContentInstallerType.RESOURCEPACKS ||
+                    val isLoaderCompatible = selectedType == ContentInstallerType.DATAPACKS ||
+                            selectedType == ContentInstallerType.RESOURCEPACKS ||
                             selectedType == ContentInstallerType.SHADERS ||
                             selectedType == ContentInstallerType.WORLDS ||
                             (!instanceLoader.isNullOrEmpty() && isLoaderCompatible(instanceLoader, version.loaders))

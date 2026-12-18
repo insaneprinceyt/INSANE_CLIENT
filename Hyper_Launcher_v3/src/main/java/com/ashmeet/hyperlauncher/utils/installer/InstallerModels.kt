@@ -14,6 +14,7 @@ enum class ContentInstallerType(val labelRes: Int, val iconRes: ImageVector) {
     MODS(R.string.global_mods, Icons.Default.Extension),
     MODPACKS(R.string.global_modpacks, Icons.Default.Inventory2),
     RESOURCEPACKS(R.string.global_resourcepacks, Icons.Default.Image),
+    DATAPACKS(R.string.installer_data_packs, Icons.Default.Inventory2),
     SHADERS(R.string.global_shaders, Icons.Default.WbSunny),
     WORLDS(R.string.global_worlds, Icons.Default.Public)
 }
@@ -46,7 +47,9 @@ data class ModrinthVersion(
     val loaders: List<String>,
     val downloadUrl: String,
     val versionType: String = "release",
-    val dependencies: List<ModDependency> = emptyList()
+    val dependencies: List<ModDependency> = emptyList(),
+    val filename: String? = null,
+    val sha512: String? = null
 )
 
 data class ModDependency(

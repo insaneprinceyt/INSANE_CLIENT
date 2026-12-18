@@ -586,4 +586,5 @@
     <string name="instance_directory_no_selection">Choose an instance before browsing its files.</string>
     <string name="instance_shaders_tab">Shaders</string>
     <string name="instance_browser_back">Back</string>
+    <string name="installer_data_packs">Data packs</string>
 </resources>

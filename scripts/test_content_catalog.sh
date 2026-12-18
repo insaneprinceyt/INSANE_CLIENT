@@ -20,7 +20,7 @@ python3 - "$project_dir" "$test_dir/Models.kt" <<'PY'
 import pathlib, sys
 text = (pathlib.Path(sys.argv[1]) / 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/utils/installer/InstallerModels.kt').read_text()
 models = text[text.index('data class ModrinthProject('):]
-pathlib.Path(sys.argv[2]).write_text('package com.ashmeet.hyperlauncher.utils.installer\nclass Bitmap\nenum class ContentInstallerType { MODS, MODPACKS, RESOURCEPACKS, SHADERS, WORLDS }\n' + models)
+pathlib.Path(sys.argv[2]).write_text('package com.ashmeet.hyperlauncher.utils.installer\nclass Bitmap\nenum class ContentInstallerType { MODS, MODPACKS, RESOURCEPACKS, DATAPACKS, SHADERS, WORLDS }\n' + models)
 PY
 api_sources=("$project_dir/Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperbackend/modloaders/modpacks/api/ModrinthService.kt" "$test_dir/Models.kt" "$project_dir/scripts/tests/ContentCatalogApiBoundary.kt" "$project_dir/scripts/tests/ContentCatalogApiTest.kt")
 if command -v kotlinc >/dev/null 2>&1; then

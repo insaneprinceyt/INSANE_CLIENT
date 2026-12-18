@@ -235,7 +235,9 @@ fun SearchFiltersSidebar(
                 position = CardPosition.TOP,
                 useSurface = true
             ) {
-                FilterSourceItem(
+                if (selectedType == ContentInstallerType.DATAPACKS) {
+                    Text("Modrinth", modifier = Modifier.padding(16.dp))
+                } else FilterSourceItem(
                     currentSource = selectedSource,
                     onSourceChange = onSourceChange
                 )

@@ -1,4 +1,4 @@
-name: Android Red preview
+name: Android Red release build
 on: workflow_dispatch
 permissions:
   contents: read
@@ -14,10 +14,10 @@ jobs:
           java-version: '21'
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
-      - run: bash gradlew :Hyper_Launcher_v3:assembleFullDebug -PredPreview=true --max-workers=3 --console=plain
+      - run: bash gradlew :Hyper_Launcher_v3:assembleFullRelease -PredRelease=true --max-workers=3 --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: android-red
-          path: Hyper_Launcher_v3/build/outputs/apk/full/debug/*-android.apk
+          path: Hyper_Launcher_v3/build/outputs/apk/full/release/*-android.apk
           if-no-files-found: error
           compression-level: 0

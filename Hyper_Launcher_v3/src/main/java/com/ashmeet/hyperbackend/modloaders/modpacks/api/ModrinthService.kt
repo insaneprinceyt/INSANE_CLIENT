@@ -23,6 +23,7 @@ object ModrinthService {
         val facets = mutableListOf<String>()
 
         val typeStr = when(type) {
+            ContentInstallerType.DATAPACKS -> "datapack"
             ContentInstallerType.MODS -> "mod"
             ContentInstallerType.MODPACKS -> "modpack"
             ContentInstallerType.RESOURCEPACKS -> "resourcepack"
@@ -66,22 +67,27 @@ object ModrinthService {
         }
     }
 
-    suspend fun getProjectVersions(projectId: String): List<ModrinthVersion> = withContext(Dispatchers.IO) {
+    suspend fun getProjectVersions(projectId: String, dataPacksOnly: Boolean = false): List<ModrinthVersion> = withContext(Dispatchers.IO) {
         val response = apiHandler.get("project/$projectId/version", JsonArray::class.java)
             ?: throw IOException("Modrinth versions are unavailable")
-        response.map {
+        response.mapNotNull {
             val v = it.asJsonObject
-            val files = v.getAsJsonArray("files")
-            val primaryFile = (0 until files.size())
-                .map { i -> files.get(i).asJsonObject }
-                .firstOrNull { f -> f.has("primary") && f.get("primary").asBoolean }
-                ?: files.get(0).asJsonObject
+            if (dataPacksOnly && v.getAsJsonArray("loaders").none { loader -> loader.asString == "datapack" })
+                return@mapNotNull null
+            val candidates = v.getAsJsonArray("files").map { file -> file.asJsonObject }.filter { file ->
+                !dataPacksOnly || (file.get("filename")?.asString?.endsWith(".zip", true) == true &&
+                    file.getAsJsonObject("hashes")?.get("sha512")?.asString?.length == 128)
+            }
+            val primaryFile = candidates.firstOrNull { f -> f.get("primary")?.asBoolean == true }
+                ?: candidates.firstOrNull() ?: return@mapNotNull null
 
             ModrinthVersion(
                 id = v.get("id").asString,
                 name = v.get("name").asString,
                 gameVersions = v.getAsJsonArray("game_versions").map { gv -> gv.asString },
                 loaders = v.getAsJsonArray("loaders").map { l -> l.asString },
+                filename = primaryFile.get("filename")?.asString,
+                sha512 = primaryFile.getAsJsonObject("hashes")?.get("sha512")?.asString,
                 downloadUrl = primaryFile.get("url").asString,
                 versionType = v.get("version_type").asString,
                 dependencies = v.getAsJsonArray("dependencies")?.map { dep ->

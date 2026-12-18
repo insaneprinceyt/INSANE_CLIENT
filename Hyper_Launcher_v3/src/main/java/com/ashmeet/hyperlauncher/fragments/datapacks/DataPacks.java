@@ -28,6 +28,30 @@ final class DataPacks {
     }
 
     static File install(File game, String worldName, String name, InputStream input) throws IOException {
+        return install(game, worldName, name, input, null);
+    }
+
+    static File installDownload(File game, String world, String name, String address, String sha512) throws IOException {
+        java.net.URL url = new java.net.URL(address);
+        if (!"https".equals(url.getProtocol()) || !"cdn.modrinth.com".equals(url.getHost()) ||
+            url.getPort() != -1 || url.getUserInfo() != null || !url.getPath().startsWith("/data/") ||
+            sha512 == null || !sha512.matches("[a-fA-F0-9]{128}"))
+            throw new IOException("Invalid Modrinth file details.");
+        java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        try {
+            if (connection.getResponseCode() != 200) throw new IOException("Modrinth download failed. Try again.");
+            try (InputStream stream = connection.getInputStream()) {
+                return install(game, world, name, stream, sha512);
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static File install(File game, String worldName, String name, InputStream input, String sha512) throws IOException {
         if (!worlds(game).contains(worldName)) throw new IOException("Select an existing Java world.");
         if (name == null || !name.toLowerCase(Locale.ROOT).endsWith(".zip") ||
             name.startsWith(".") || name.matches(".*[/\\\\].*") || name.chars().anyMatch(Character::isISOControl))
@@ -41,7 +65,16 @@ final class DataPacks {
         File temp = File.createTempFile(".install-", ".tmp", folder);
         try {
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(temp))) {
-                transfer(input, out, MAX_ARCHIVE);
+                if (sha512 == null) {
+                    transfer(input, out, MAX_ARCHIVE);
+                } else {
+                    java.security.MessageDigest digest;
+                    try { digest = java.security.MessageDigest.getInstance("SHA-512"); }
+                    catch (java.security.NoSuchAlgorithmException error) { throw new IOException(error); }
+                    transfer(new java.security.DigestInputStream(input, digest), out, MAX_ARCHIVE);
+                    String actual = String.format(Locale.ROOT, "%0128x", new java.math.BigInteger(1, digest.digest()));
+                    if (!sha512.equalsIgnoreCase(actual)) throw new IOException("Download verification failed. Try again.");
+                }
             }
             validate(temp);
             Files.move(temp.toPath(), destination.toPath());

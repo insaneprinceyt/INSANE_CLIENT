@@ -9,7 +9,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
-import com.ashmeet.hyperlauncher.fragments.datapacks.DataPacksFragment
+import com.ashmeet.hyperlauncher.utils.installer.ContentInstallerType
 import com.ashmeet.hyperlauncher.fragments.home.about.AboutFragment
 import com.ashmeet.hyperlauncher.fragments.installer.ContentInstallerFragment
 import com.ashmeet.hyperlauncher.fragments.instances.InstanceDirectoryFragment
@@ -40,7 +40,8 @@ class MainMenuFragment : Fragment() {
                 PojavTheme {
                     MainMenuFragmentCompose(
                         onDataPacksClick = {
-                            HyperUtils.swapFragment(requireActivity(), DataPacksFragment::class.java, "DataPacks", null)
+                            val args = Bundle().apply { putString("type", ContentInstallerType.DATAPACKS.name) }
+                            HyperUtils.swapFragment(requireActivity(), ContentInstallerFragment::class.java, ContentInstallerFragment.TAG, args)
                         },
                         onAboutClick = {
                             HyperUtils.swapFragment(

@@ -17,7 +17,7 @@ fun main() = runBlocking {
         }
     }
     val searchResponse = """{"hits":[{"project_id":"project1","title":"Catalog entry","description":"A project","icon_url":null}]}"""
-    val types = mapOf(ContentInstallerType.MODS to "mod", ContentInstallerType.RESOURCEPACKS to "resourcepack", ContentInstallerType.SHADERS to "shader")
+    val types = mapOf(ContentInstallerType.MODS to "mod", ContentInstallerType.DATAPACKS to "datapack", ContentInstallerType.RESOURCEPACKS to "resourcepack", ContentInstallerType.SHADERS to "shader")
     for ((type, facet) in types) {
         ApiHandler.response = searchResponse
         val projects = ModrinthService.search("", type)
@@ -47,6 +47,11 @@ fun main() = runBlocking {
     val version = ModrinthService.getProjectVersions("project1").single()
     check(version.gameVersions == listOf("26.1.1"))
     check(version.dependencies.single().versionId == "requiredVersion1")
-    checks += 2
+    check(ModrinthService.getProjectVersions("project1", true).isEmpty())
+    val hash = "a".repeat(128)
+    ApiHandler.response = """[{"id":"dp","name":"Pack","game_versions":["1.21.1"],"loaders":["datapack"],"version_type":"release","files":[{"primary":true,"filename":"mod.jar","url":"mod.jar"},{"primary":false,"filename":"pack.zip","url":"pack.zip","hashes":{"sha512":"$hash"}}]}]"""
+    val pack = ModrinthService.getProjectVersions("project1", true).single()
+    check(pack.filename == "pack.zip" && pack.sha512 == hash && pack.downloadUrl == "pack.zip")
+    checks += 4
     println("Modrinth catalog API checks passed: $checks checks; blank discovery, category filters, exact versions, required references and explicit failures.")
 }

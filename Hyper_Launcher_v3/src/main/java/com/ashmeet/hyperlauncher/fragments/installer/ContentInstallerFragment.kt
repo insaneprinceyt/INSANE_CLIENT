@@ -33,6 +33,7 @@ import androidx.fragment.app.Fragment
 import com.ashmeet.hyperlauncher.components.HyperAlertDialog
 import com.ashmeet.hyperlauncher.components.dialog.DependencyDialog
 import com.ashmeet.hyperlauncher.components.dialog.MissingDependency
+import com.ashmeet.hyperlauncher.fragments.datapacks.DataPacksFragment
 import com.ashmeet.hyperlauncher.utils.ModMetadataReader
 import com.ashmeet.hyperlauncher.utils.OnlineServiceCredentials
 import com.ashmeet.hyperlauncher.utils.ServiceKeys
@@ -254,7 +255,7 @@ class ContentInstallerFragment : Fragment() {
                                 }
                                 val versionsDeferred = async(Dispatchers.IO) {
                                     if (selectedSource == ContentSource.MODRINTH) {
-                                        ModrinthService.getProjectVersions(projectId)
+                                        ModrinthService.getProjectVersions(projectId, selectedType == ContentInstallerType.DATAPACKS)
                                     } else {
                                         CurseForgeService.getProjectVersions(projectId)
                                     }
@@ -302,6 +303,17 @@ class ContentInstallerFragment : Fragment() {
                                     "No instance selected",
                                     Toast.LENGTH_SHORT
                                 ).show()
+                                return@installVersion
+                            }
+                            if (selectedType == ContentInstallerType.DATAPACKS) {
+                                val args = Bundle().apply {
+                                    putString("url", version.downloadUrl)
+                                    putString("filename", version.filename)
+                                    putString("sha512", version.sha512)
+                                    putString("title", version.name)
+                                    putString("gameDirectory", instance.gameDirectory.absolutePath)
+                                }
+                                HyperUtils.swapFragment(requireActivity(), DataPacksFragment::class.java, "DataPacks", args)
                                 return@installVersion
                             }
                             scope.launch(Dispatchers.IO) {
@@ -441,8 +453,12 @@ class ContentInstallerFragment : Fragment() {
                         },
                         onRefresh = { refreshTrigger++ },
                         onImportContent = { type ->
-                            mPendingImportType = type
-                            importLauncher.launch("*/*")
+                            if (type == ContentInstallerType.DATAPACKS) {
+                                HyperUtils.swapFragment(requireActivity(), DataPacksFragment::class.java, "DataPacks", null)
+                            } else {
+                                mPendingImportType = type
+                                importLauncher.launch("*/*")
+                            }
                         }
                     )
 
@@ -884,6 +900,7 @@ class ContentInstallerFragment : Fragment() {
                     ContentInstallerType.MODS -> File(instance.gameDirectory, "mods")
                     ContentInstallerType.RESOURCEPACKS -> File(instance.gameDirectory, "resourcepacks")
                     ContentInstallerType.SHADERS -> File(instance.gameDirectory, "shaderpacks")
+                    ContentInstallerType.DATAPACKS -> error("Choose a destination world in the data pack installer.")
                     ContentInstallerType.WORLDS -> File(instance.gameDirectory, "saves")
                 }
                 destFolder.mkdirs()

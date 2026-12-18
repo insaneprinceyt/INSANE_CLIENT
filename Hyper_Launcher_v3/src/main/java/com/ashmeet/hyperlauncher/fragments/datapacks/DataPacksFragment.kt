@@ -31,6 +31,7 @@ class DataPacksFragment : Fragment() {
                 var chosen by rememberSaveable { mutableStateOf("") }
                 var status by rememberSaveable { mutableStateOf("") }
                 var busy by remember { mutableStateOf(false) }
+                val url = arguments?.getString("url")
                 val files = context.contentResolver
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                     if (uri != null && game != null && !busy) {
@@ -63,13 +64,37 @@ class DataPacksFragment : Fragment() {
                     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
                         TextButton(enabled=!busy, onClick={ HyperUtils.removeCurrentFragment(requireActivity()) }) { Text("‹ Back") }
                         Text("Data packs", style=MaterialTheme.typography.headlineMedium)
-                        Text("Close Minecraft, select a world, then choose a ZIP for its Minecraft version.")
+                        Text(if (url == null) "Close Minecraft, select a world, then choose a ZIP for its Minecraft version."
+                             else "Close Minecraft and choose a world for ${arguments?.getString("title")}.")
                         if (worlds.isEmpty()) Text("Select a Java instance with a saved world to install a pack.")
                         worlds.forEach { name ->
                             FilterChip(selected=chosen==name, enabled=!busy, onClick={ chosen=name; status="" }, label={Text(name)})
                         }
-                        Button(enabled=chosen in worlds && !busy, onClick={ picker.launch(arrayOf("*/*")) }) { Text("Choose data pack ZIP") }
-                        TextButton(enabled=!busy, onClick={ HyperUtils.openURL(requireActivity(), "https://modrinth.com/datapacks") }) { Text("Browse data packs on Modrinth ↗") }
+                        if (url == null) {
+                            Button(enabled=chosen in worlds && !busy, onClick={ picker.launch(arrayOf("*/*")) }) { Text("Choose data pack ZIP") }
+                        } else {
+                            Button(enabled=chosen in worlds && !busy, onClick={
+                                if (game == null || game.absolutePath != arguments?.getString("gameDirectory")) {
+                                    status = "The selected instance changed. Select the pack again."
+                                } else {
+                                    val world = chosen
+                                    val filename = arguments?.getString("filename")
+                                    val checksum = arguments?.getString("sha512")
+                                    busy = true
+                                    status = "Downloading and checking the pack…"
+                                    scope.launch {
+                                        try {
+                                            val pack = withContext(Dispatchers.IO) {
+                                                DataPacks.installDownload(game, world, filename, url, checksum)
+                                            }
+                                            status = "Installed ${pack.name} in $world. Reopen the world to load it."
+                                        } catch (e: CancellationException) { throw e }
+                                        catch (e: Exception) { status = e.localizedMessage ?: "Download failed. Try again." }
+                                        finally { busy = false }
+                                    }
+                                }
+                            }) { Text("Install in selected world") }
+                        }
                         if (status.isNotEmpty()) Text(status)
                     }
                 }
