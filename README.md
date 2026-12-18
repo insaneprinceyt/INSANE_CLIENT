@@ -37,16 +37,13 @@ Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See t
 
 ## Android features
 
-Android **2.2.8 Red / code 25** adds private messaging, direct calls and signed update checks. The 2.2.5 changes improve instance name/version search, add clear filters and load-error Retry controls, add a Shaders shortcut to the file manager, and fix repeated Quick Play dialogs. The source also points Discord buttons to the [INSANE server](https://discord.gg/kuKFvZFka). [Download Android Red](https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.8) for the red and black interface. This signed preview installs separately. Keep Classic 2.2.4 installed for your worlds and settings. Device testing is pending. An in-place Classic update requires the original signing key. See [Android update verification](docs/releases/ANDROID-2.2.5-SOURCE.md).
-
-Full-client and Friends compatibility depends on matching upstream builds. See the [checked version support](docs/COMPATIBILITY.md); the current INSANE client and World Host do not yet share a supported Minecraft version.
+Android **Red 2.2.9** installs Java data packs per world. Open **Home → Data packs**, choose the saved world and pick a ZIP for its Minecraft version. Reopen the world to load it. Check for signed Red updates under **Settings → Miscellaneous**.
 
 | Area | Included features |
 | --- | --- |
 | **Instances** | Create separate installations, choose game versions and edit per-instance settings. |
 | **Java modding** | Fabric, Quilt, Forge, NeoForge and OptiFine installation flows; modpack import. |
 | **Content** | Browse mods, modpacks, resource packs, shaders and worlds through the content installer; manage installed files. |
-| **Friends & Worlds** | Optional World Host setup for compatible Fabric instances; manage friends and join shared worlds inside Minecraft. Experimental on Android. |
 | **Accounts** | Microsoft, Ely.by and local account options for Java; skin and cape selection. |
 | **Controls & graphics** | Touch controls, gamepad mapping, Java runtime management and renderer configuration. |
 | **Appearance** | Dark landscape UI, INSANE branding, themes and custom backgrounds. |
@@ -56,12 +53,12 @@ The dedicated Hyper Client option remains removed. **Fabric + INSANE CLIENT** is
 
 ## Install on Android
 
-1. Download [Red 2.2.8](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 through 2.2.7 and installs alongside Classic. Keep Classic installed.
+1. Download [Red 2.2.9](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 through 2.2.8 and installs alongside Classic. Keep Classic installed.
 2. Close Minecraft and select a matching destination instance in Red.
 3. Open the folder icon → **+ → Import Old Data → Choose folder**. In the Files sidebar choose Classic 2.2.4 and select the old instance under instances, shared_dir or .minecraft. If Classic is hidden, select an accessible backup.
 4. Wait for the copy count. Check Saves before playing. Existing names are skipped. Only import mods you trust. Accounts, inaccessible private data and deleted worlds cannot be imported.
 
-Red package `com.insaneclient.launcher.red` · 2.2.8 · code 25. Physical device validation is pending.
+Red package `com.insaneclient.launcher.red` · 2.2.9 · code 26. Physical device validation is pending.
 
 ### Device requirements
 
@@ -104,26 +101,6 @@ Turnip selection now uses one policy across all launch entry points. It is enabl
 The native loader guards missing callbacks and namespaces, and preserves callback-library lifetime after a failed custom-driver setup. These changes address the Zink/Turnip startup path identified in a Mali-G68 crash log.
 
 **The affected phone still needs a launch test.** This fix does not establish general Zink or shader compatibility, and does not repair Simple Voice Chat's separate native audio-library failures. If a native crash continues, include the instance's `hs_err_pid*.log` with the launcher log.
-
-## New in 2.2.0: Friends & Worlds
-
-**Private chat in Android Red** — Open Friends & Worlds → Friends / Chat / Voice. Enter a nickname and share your one-time invite privately. The second device enters its own label and accepts the code within 15 minutes. Labels are local. Verify who you are pairing with outside the app. Removal disconnects both devices. Clearing app storage loses the list.
-
-Messages use AES-GCM with a key derived from the private invite. The relay serves the last 80 packets for up to 24 hours. Pairs expire after 30 days of inactivity. Voice uses WebRTC with Cloudflare STUN and no TURN relay. Keep both chats open. Direct connections can reveal IP addresses to peers and can fail on some networks. Allow the microphone only for calls. Calls and gameplay still require physical-device testing.
-
-**Updates** — Red checks the website manifest once a day on startup. Approve downloads manually, then confirm installation in Android. The APK must match the expected hash, app ID, version code and installed signing certificate.
-
-**In-game world invites** — Open **Home → Friends & Worlds**, select a compatible **Fabric Java instance** and a **Microsoft account that owns Java Edition**, then choose **Install World Host**. The launcher finds a supported release for that exact Minecraft version and verifies its size and SHA-512 hash before adding it to the instance.
-
-1. Tap **Launch Minecraft**, then open **Multiplayer → Friends → Add Friend**. Both players must add each other.
-2. The host opens a singleplayer world, pauses and chooses **Open to Friends**.
-3. The guest opens **Multiplayer → Friends** and joins the shared world. The host must keep Minecraft and the world running.
-
-Use the same Minecraft version and matching required mods. In World Host settings, enable **Whitelist Joins** for friends-only access and keep security set to **Secure**.
-
-The world-sharing friends list and invitations belong to World Host's **in-game UI**. This setup does not support Rust Edition, local accounts or Ely.by accounts. No supported release is currently available for Minecraft 26.x. Existing or disabled World Host copies must be reviewed in **Manage installed mods** before installing another copy.
-
-World Host is an optional [MIT-licensed mod](https://github.com/Gaming32/world-host), downloaded from [Modrinth](https://modrinth.com/mod/world-host). Its default connection service is the third-party relay `world-host.jemnetworks.com`. **Two-device hosting and joining on Android remain unverified.** See the [friends setup guide](docs/FRIENDS.md) for compatibility and troubleshooting.
 
 ## Rust Edition: versions and setup
 
@@ -246,7 +223,7 @@ INSANE CLIENT is an independent **LGPL-3.0** fork of [Hyper Launcher](https://gi
 - Launcher base: `Mars_Build.5`, commit `80cb097c19053283d0c374612268f297bb0f49ca`.
 - Rust integration references: [Horizon](https://github.com/horizon-rust/horizon) and [Starling](https://github.com/starling-client/starling); imported AAR provenance is documented separately.
 - The native engine's MIT license and third-party notices are preserved in [third_party/horizon](third_party/horizon/README.md). Other components retain their own licenses.
-- Optional friends integration: [World Host](https://github.com/Gaming32/world-host), MIT licensed and downloaded separately on request.
+- Historical World Host integration: [World Host](https://github.com/Gaming32/world-host), MIT licensed and downloaded separately on request.
 - Full launcher license: [LICENSE](LICENSE). Original upstream documentation and credits remain in this repository.
 
 INSANE CLIENT is not an official Hyper, Horizon, Starling or Minecraft release and is not affiliated with Mojang, Microsoft or Ely.by.
