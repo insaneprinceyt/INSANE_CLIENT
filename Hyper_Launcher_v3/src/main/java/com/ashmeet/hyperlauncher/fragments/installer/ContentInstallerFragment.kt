@@ -310,6 +310,11 @@ class ContentInstallerFragment : Fragment() {
                                     putString("url", version.downloadUrl)
                                     putString("filename", version.filename)
                                     putString("sha512", version.sha512)
+                                    version.textures?.let { textures ->
+                                        putString("textureName", textures.filename)
+                                        putString("textureUrl", textures.url)
+                                        putString("textureHash", textures.sha512)
+                                    }
                                     putString("title", version.name)
                                     putString("gameDirectory", instance.gameDirectory.absolutePath)
                                 }

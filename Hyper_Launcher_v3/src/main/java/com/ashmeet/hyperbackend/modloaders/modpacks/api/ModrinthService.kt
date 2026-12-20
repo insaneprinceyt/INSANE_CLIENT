@@ -4,6 +4,7 @@ import com.ashmeet.hyperlauncher.utils.installer.ContentInstallerType
 import com.ashmeet.hyperlauncher.utils.installer.ModrinthProject
 import com.ashmeet.hyperlauncher.utils.installer.ModrinthVersion
 import com.ashmeet.hyperlauncher.utils.installer.ModDependency
+import com.ashmeet.hyperlauncher.utils.installer.CompanionTextures
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,19 @@ object ModrinthService {
         }
     }
 
+    private val resourceLabel = Regex("""(?:resource|texture)[ _.-]*pack""", RegexOption.IGNORE_CASE)
+    private val dataLabel = Regex("""data[ _.-]*pack""", RegexOption.IGNORE_CASE)
+
+    private fun companion(files: List<JsonObject>, dataFilename: String): CompanionTextures? {
+        val resources = files.filter { resourceLabel.containsMatchIn(it.get("filename").asString) }
+        val dataKey = dataLabel.replace(dataFilename.lowercase(), "pack")
+        val match = resources.singleOrNull {
+            resourceLabel.replace(it.get("filename").asString.lowercase(), "pack") == dataKey
+        } ?: resources.singleOrNull() ?: return null
+        return CompanionTextures(match.get("filename").asString, match.get("url").asString,
+            match.getAsJsonObject("hashes").get("sha512").asString)
+    }
+
     suspend fun getProjectVersions(projectId: String, dataPacksOnly: Boolean = false): List<ModrinthVersion> = withContext(Dispatchers.IO) {
         val response = apiHandler.get("project/$projectId/version", JsonArray::class.java)
             ?: throw IOException("Modrinth versions are unavailable")
@@ -78,8 +92,11 @@ object ModrinthService {
                 !dataPacksOnly || (file.get("filename")?.asString?.endsWith(".zip", true) == true &&
                     file.getAsJsonObject("hashes")?.get("sha512")?.asString?.length == 128)
             }
-            val primaryFile = candidates.firstOrNull { f -> f.get("primary")?.asBoolean == true }
-                ?: candidates.firstOrNull() ?: return@mapNotNull null
+            val dataFiles = if (dataPacksOnly) candidates.filterNot {
+                resourceLabel.containsMatchIn(it.get("filename").asString)
+            } else candidates
+            val primaryFile = dataFiles.firstOrNull { f -> f.get("primary")?.asBoolean == true }
+                ?: dataFiles.firstOrNull() ?: return@mapNotNull null
 
             ModrinthVersion(
                 id = v.get("id").asString,
@@ -88,6 +105,7 @@ object ModrinthService {
                 loaders = v.getAsJsonArray("loaders").map { l -> l.asString },
                 filename = primaryFile.get("filename")?.asString,
                 sha512 = primaryFile.getAsJsonObject("hashes")?.get("sha512")?.asString,
+                textures = if (dataPacksOnly) companion(candidates, primaryFile.get("filename").asString) else null,
                 downloadUrl = primaryFile.get("url").asString,
                 versionType = v.get("version_type").asString,
                 dependencies = v.getAsJsonArray("dependencies")?.map { dep ->

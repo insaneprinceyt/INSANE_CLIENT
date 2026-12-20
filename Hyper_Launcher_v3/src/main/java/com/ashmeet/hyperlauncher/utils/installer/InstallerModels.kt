@@ -49,8 +49,11 @@ data class ModrinthVersion(
     val versionType: String = "release",
     val dependencies: List<ModDependency> = emptyList(),
     val filename: String? = null,
-    val sha512: String? = null
+    val sha512: String? = null,
+    val textures: CompanionTextures? = null
 )
+
+data class CompanionTextures(val filename: String, val url: String, val sha512: String)
 
 data class ModDependency(
     val projectId: String?,

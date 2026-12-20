@@ -52,6 +52,20 @@ fun main() = runBlocking {
     ApiHandler.response = """[{"id":"dp","name":"Pack","game_versions":["1.21.1"],"loaders":["datapack"],"version_type":"release","files":[{"primary":true,"filename":"mod.jar","url":"mod.jar"},{"primary":false,"filename":"pack.zip","url":"pack.zip","hashes":{"sha512":"$hash"}}]}]"""
     val pack = ModrinthService.getProjectVersions("project1", true).single()
     check(pack.filename == "pack.zip" && pack.sha512 == hash && pack.downloadUrl == "pack.zip")
-    checks += 4
+    check(pack.textures == null)
+    val data = "godcaster-datapack-1.21.11-26.4-1.0.0-beta.7.zip"
+    val textures = data.replace("datapack", "resourcepack")
+    fun file(name: String, primary: Boolean) =
+        """{"primary":$primary,"filename":"$name","url":"https://cdn.modrinth.com/data/test/$name","hashes":{"sha512":"$hash"}}"""
+    fun release(vararg files: String) =
+        """[{"id":"dp","name":"Godcaster","game_versions":["26.1.1"],"loaders":["datapack"],"version_type":"beta","files":[${files.joinToString(",")}]}]"""
+    ApiHandler.response = release(file(textures, true), file(data, false))
+    val pair = ModrinthService.getProjectVersions("project1", true).single()
+    check(pair.filename == data && pair.textures?.filename == textures && pair.textures?.sha512 == hash)
+    ApiHandler.response = release(file(data, true), file("lite-texturepack.zip", false), file("hd-texturepack.zip", false))
+    check(ModrinthService.getProjectVersions("project1", true).single().textures == null)
+    ApiHandler.response = release(file(textures, true))
+    check(ModrinthService.getProjectVersions("project1", true).isEmpty())
+    checks += 8
     println("Modrinth catalog API checks passed: $checks checks; blank discovery, category filters, exact versions, required references and explicit failures.")
 }

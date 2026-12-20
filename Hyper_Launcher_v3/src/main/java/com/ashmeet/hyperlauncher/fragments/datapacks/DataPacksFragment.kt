@@ -32,6 +32,7 @@ class DataPacksFragment : Fragment() {
                 var status by rememberSaveable { mutableStateOf("") }
                 var busy by remember { mutableStateOf(false) }
                 val url = arguments?.getString("url")
+                val textureName = arguments?.getString("textureName")
                 val files = context.contentResolver
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                     if (uri != null && game != null && !busy) {
@@ -66,6 +67,7 @@ class DataPacksFragment : Fragment() {
                         Text("Data packs", style=MaterialTheme.typography.headlineMedium)
                         Text(if (url == null) "Close Minecraft, select a world, then choose a ZIP for its Minecraft version."
                              else "Close Minecraft and choose a world for ${arguments?.getString("title")}.")
+                        if (textureName != null) Text("Also installs and enables $textureName for this instance.")
                         if (worlds.isEmpty()) Text("Select a Java instance with a saved world to install a pack.")
                         worlds.forEach { name ->
                             FilterChip(selected=chosen==name, enabled=!busy, onClick={ chosen=name; status="" }, label={Text(name)})
@@ -85,9 +87,13 @@ class DataPacksFragment : Fragment() {
                                     scope.launch {
                                         try {
                                             val pack = withContext(Dispatchers.IO) {
-                                                DataPacks.installDownload(game, world, filename, url, checksum)
+                                                val data = DataPacks.installDownload(game, world, filename, url, checksum)
+                                                if (textureName != null) DataPacks.installTextures(game, textureName,
+                                                    requireArguments().getString("textureUrl"), requireArguments().getString("textureHash"))
+                                                data
                                             }
-                                            status = "Installed ${pack.name} in $world. Reopen the world to load it."
+                                            status = if (textureName == null) "Installed ${pack.name} in $world. Reopen the world to load it."
+                                            else "Data pack ready in $world. Matching textures enabled. Start Minecraft to load both."
                                         } catch (e: CancellationException) { throw e }
                                         catch (e: Exception) { status = e.localizedMessage ?: "Download failed. Try again." }
                                         finally { busy = false }
