@@ -1,0 +1,338 @@
+[
+  {
+    "id": "cherry-letterman",
+    "name": "Cherry Letterman",
+    "category": "Streetwear",
+    "model": "Classic",
+    "color": "#bf324d"
+  },
+  {
+    "id": "orbit-pilot",
+    "name": "Orbit Pilot",
+    "category": "Sci-Fi",
+    "model": "Slim",
+    "color": "#cdd9df"
+  },
+  {
+    "id": "ember-knight",
+    "name": "Ember Knight",
+    "category": "Fantasy",
+    "model": "Classic",
+    "color": "#696980"
+  },
+  {
+    "id": "summit-guide",
+    "name": "Summit Guide",
+    "category": "Adventure",
+    "model": "Slim",
+    "color": "#d1773e"
+  },
+  {
+    "id": "cinder-fox",
+    "name": "Cinder Fox",
+    "category": "Nature",
+    "model": "Classic",
+    "color": "#d66d42"
+  },
+  {
+    "id": "pixel-dash",
+    "name": "Pixel Dash",
+    "category": "Arcade",
+    "model": "Slim",
+    "color": "#e44f72"
+  },
+  {
+    "id": "mint-mix",
+    "name": "Mint Mix",
+    "category": "Streetwear",
+    "model": "Slim",
+    "color": "#319d94"
+  },
+  {
+    "id": "ion-drifter",
+    "name": "Ion Drifter",
+    "category": "Sci-Fi",
+    "model": "Classic",
+    "color": "#367d91"
+  },
+  {
+    "id": "tide-oracle",
+    "name": "Tide Oracle",
+    "category": "Fantasy",
+    "model": "Slim",
+    "color": "#398baa"
+  },
+  {
+    "id": "harbor-lookout",
+    "name": "Harbor Lookout",
+    "category": "Adventure",
+    "model": "Classic",
+    "color": "#44779e"
+  },
+  {
+    "id": "pond-jumper",
+    "name": "Pond Jumper",
+    "category": "Nature",
+    "model": "Slim",
+    "color": "#83b365"
+  },
+  {
+    "id": "prism-echo",
+    "name": "Prism Echo",
+    "category": "Arcade",
+    "model": "Classic",
+    "color": "#8874cb"
+  },
+  {
+    "id": "indigo-patch",
+    "name": "Indigo Patch",
+    "category": "Streetwear",
+    "model": "Classic",
+    "color": "#657aa9"
+  },
+  {
+    "id": "copper-unit",
+    "name": "Copper Unit",
+    "category": "Sci-Fi",
+    "model": "Slim",
+    "color": "#bc7653"
+  },
+  {
+    "id": "bramble-rogue",
+    "name": "Bramble Rogue",
+    "category": "Fantasy",
+    "model": "Classic",
+    "color": "#638656"
+  },
+  {
+    "id": "dune-cartographer",
+    "name": "Dune Cartographer",
+    "category": "Adventure",
+    "model": "Slim",
+    "color": "#b48c58"
+  },
+  {
+    "id": "night-owl",
+    "name": "Night Owl",
+    "category": "Nature",
+    "model": "Classic",
+    "color": "#937b99"
+  },
+  {
+    "id": "laser-tag",
+    "name": "Laser Tag",
+    "category": "Arcade",
+    "model": "Slim",
+    "color": "#637ac1"
+  },
+  {
+    "id": "night-courier",
+    "name": "Night Courier",
+    "category": "Streetwear",
+    "model": "Slim",
+    "color": "#44415c"
+  },
+  {
+    "id": "plasma-medic",
+    "name": "Plasma Medic",
+    "category": "Sci-Fi",
+    "model": "Classic",
+    "color": "#eee4de"
+  },
+  {
+    "id": "violet-scribe",
+    "name": "Violet Scribe",
+    "category": "Fantasy",
+    "model": "Slim",
+    "color": "#9763b1"
+  },
+  {
+    "id": "reef-diver",
+    "name": "Reef Diver",
+    "category": "Adventure",
+    "model": "Classic",
+    "color": "#399ca0"
+  },
+  {
+    "id": "honey-fern",
+    "name": "Honey Fern",
+    "category": "Nature",
+    "model": "Slim",
+    "color": "#e2ad47"
+  },
+  {
+    "id": "bit-crusher",
+    "name": "Bit Crusher",
+    "category": "Arcade",
+    "model": "Classic",
+    "color": "#78bd8a"
+  },
+  {
+    "id": "solar-skater",
+    "name": "Solar Skater",
+    "category": "Streetwear",
+    "model": "Classic",
+    "color": "#f6b34d"
+  },
+  {
+    "id": "lunar-surveyor",
+    "name": "Lunar Surveyor",
+    "category": "Sci-Fi",
+    "model": "Slim",
+    "color": "#646e97"
+  },
+  {
+    "id": "candle-bard",
+    "name": "Candle Bard",
+    "category": "Fantasy",
+    "model": "Classic",
+    "color": "#b66d53"
+  },
+  {
+    "id": "snow-trekker",
+    "name": "Snow Trekker",
+    "category": "Adventure",
+    "model": "Slim",
+    "color": "#a5cad6"
+  },
+  {
+    "id": "berry-bear",
+    "name": "Berry Bear",
+    "category": "Nature",
+    "model": "Classic",
+    "color": "#ac6879"
+  },
+  {
+    "id": "turbo-violet",
+    "name": "Turbo Violet",
+    "category": "Arcade",
+    "model": "Slim",
+    "color": "#a361bc"
+  },
+  {
+    "id": "lilac-static",
+    "name": "Lilac Static",
+    "category": "Streetwear",
+    "model": "Slim",
+    "color": "#9671ce"
+  },
+  {
+    "id": "relay-mechanic",
+    "name": "Relay Mechanic",
+    "category": "Sci-Fi",
+    "model": "Classic",
+    "color": "#dc925c"
+  },
+  {
+    "id": "frost-sentinel",
+    "name": "Frost Sentinel",
+    "category": "Fantasy",
+    "model": "Slim",
+    "color": "#99c5d2"
+  },
+  {
+    "id": "redwood-ranger",
+    "name": "Redwood Ranger",
+    "category": "Adventure",
+    "model": "Classic",
+    "color": "#64815d"
+  },
+  {
+    "id": "moon-panda",
+    "name": "Moon Panda",
+    "category": "Nature",
+    "model": "Slim",
+    "color": "#e2dfe3"
+  },
+  {
+    "id": "bass-drop",
+    "name": "Bass Drop",
+    "category": "Arcade",
+    "model": "Classic",
+    "color": "#52a7b0"
+  },
+  {
+    "id": "blue-circuit",
+    "name": "Blue Circuit",
+    "category": "Streetwear",
+    "model": "Classic",
+    "color": "#367bb6"
+  },
+  {
+    "id": "vector-nine",
+    "name": "Vector Nine",
+    "category": "Sci-Fi",
+    "model": "Slim",
+    "color": "#6562a5"
+  },
+  {
+    "id": "rune-weaver",
+    "name": "Rune Weaver",
+    "category": "Fantasy",
+    "model": "Classic",
+    "color": "#7067ac"
+  },
+  {
+    "id": "copper-aviator",
+    "name": "Copper Aviator",
+    "category": "Adventure",
+    "model": "Slim",
+    "color": "#aa7054"
+  },
+  {
+    "id": "velvet-moth",
+    "name": "Velvet Moth",
+    "category": "Nature",
+    "model": "Classic",
+    "color": "#9784ad"
+  },
+  {
+    "id": "afterglow",
+    "name": "Afterglow",
+    "category": "Arcade",
+    "model": "Slim",
+    "color": "#bd6b9e"
+  },
+  {
+    "id": "apricot-stitch",
+    "name": "Apricot Stitch",
+    "category": "Streetwear",
+    "model": "Slim",
+    "color": "#de8168"
+  },
+  {
+    "id": "aurora-scout",
+    "name": "Aurora Scout",
+    "category": "Sci-Fi",
+    "model": "Classic",
+    "color": "#6ebba7"
+  },
+  {
+    "id": "garnet-cloak",
+    "name": "Garnet Cloak",
+    "category": "Fantasy",
+    "model": "Slim",
+    "color": "#9f4764"
+  },
+  {
+    "id": "glacier-climber",
+    "name": "Glacier Climber",
+    "category": "Adventure",
+    "model": "Classic",
+    "color": "#6a82ae"
+  },
+  {
+    "id": "coral-sprout",
+    "name": "Coral Sprout",
+    "category": "Nature",
+    "model": "Slim",
+    "color": "#e68686"
+  },
+  {
+    "id": "combo-king",
+    "name": "Combo King",
+    "category": "Arcade",
+    "model": "Classic",
+    "color": "#587dbb"
+  }
+]

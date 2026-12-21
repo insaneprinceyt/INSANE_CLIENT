@@ -33,7 +33,8 @@ function call(path,method='GET',token,body,headers={}) {
     headers:{...(token ? {Authorization:'Bearer '+token}:{}),...headers},body});
   return wardrobe(req,env,verify);
 }
-const body=new Uint8Array(64*64*4); body[45]=217;
+const skinFile=new URL('../public/assets/wardrobe/orbit-pilot.png',import.meta.url);
+const body=decode(readFileSync(skinFile)).data;
 assert.equal((await call('skin')).status,401);
 assert.equal((await call('skin','GET','signed-A')).status,204);
 assert.equal((await call('skin','PUT','signed-A',body,{'Content-Type':'application/octet-stream'})).status,200);
@@ -51,6 +52,7 @@ assert.equal((await call('skin','DELETE',token)).status,401);
 assert.equal((await call('device/skin','GET','signed-A')).status,401);
 const linked=await call('device/skin','GET',token);
 assert.equal(linked.status,200);
+assert.deepEqual(decode(await linked.arrayBuffer()).data,body);
 assert.equal((await call('device/skin','GET',token,undefined,{'If-None-Match':linked.headers.get('ETag')})).status,304);
 assert.equal((await call('devices','DELETE','signed-B')).status,200);
 assert.equal((await call('device/skin','GET',token)).status,200);

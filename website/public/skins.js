@@ -1,12 +1,14 @@
+import {setupGallery} from './skin-gallery.js';
 const el = id => document.getElementById(id);
 const challenge = new URLSearchParams(location.hash.slice(1)).get('launcher');
 const linking = /^[A-Za-z0-9_-]{43}$/.test(challenge || '');
 el('return').addEventListener('click', () => history.replaceState(null,'',location.pathname));
-let credential, pending, saved, epoch = 0;
+let credential, pending, saved, epoch = 0, ready = false, busy = false;
 const status = message => { el('status').textContent = message; };
 
 function reset() {
   epoch++;
+  ready = false;
   credential = pending = saved = null;
   el('account').hidden = el('face').hidden = el('return').hidden = true;
   el('empty').hidden = el('login').hidden = false;
@@ -16,9 +18,11 @@ function reset() {
   el('return').removeAttribute('href');
 }
 async function api(path, method = 'GET', body, type) {
-  const headers = {Authorization:'Bearer '+credential};
+  const session = credential;
+  const headers = {Authorization:'Bearer '+session};
   if (type) headers['Content-Type'] = type;
   const res = await fetch('/api/wardrobe/'+path,{method,headers,body,cache:'no-store',redirect:'error'});
+  if (credential !== session) throw Error('Your sign-in changed. Try again.');
   if (!res.ok) {
     if (res.status === 401) reset();
     throw Error((await res.json()).error || 'Try again.');
@@ -55,12 +59,43 @@ async function signIn(response) {
     const res = await api('skin');
     const image = res.status === 204 ? null : await pixels(await res.blob());
     if (current !== epoch) return;
-    saved = image; preview(saved);
+    saved = image; ready = true; preview(saved);
     el('account').hidden = false; el('login').hidden = true; el('remove').hidden = !saved;
     el('link-section').hidden = !linking;
-    status(saved ? 'Your saved skin is ready.' : 'Choose a skin PNG to get started.');
-  } catch (error) {reset();status(error.message);}
+    status(saved ? 'Your saved skin is ready.' : 'Choose a gallery skin or upload a PNG.');
+    gallery.signedIn();
+  } catch (error) {if(current===epoch || !credential){reset();status(error.message);}}
 }
+function toggleControls(locked) {
+  busy = locked;
+  for(const node of el('account').querySelectorAll('button,input')) node.disabled=locked;
+  el('save').disabled=locked || !pending;
+}
+async function saveSkin(image, name) {
+  await api('skin','PUT',image.data,'application/octet-stream');
+  saved=image; pending=null; preview(saved);
+  el('file').value=''; el('remove').hidden=false;
+  status(name ? name+' saved to your wardrobe.' : 'Skin saved. Your linked launcher will load it when opened.');
+}
+const gallery = setupGallery({
+  signedIn:()=>ready,
+  signIn:()=>{
+    status('Sign in with Google to use the selected skin.');
+    el('my-skin').focus();
+  },
+  async save(url, name) {
+    if (busy) throw Error('Your wardrobe is updating. Try again in a moment.');
+    const current=epoch;
+    toggleControls(true);
+    try {
+      const response=await fetch(url);
+      if(!response.ok) throw Error('This skin could not load. Try again.');
+      const image=await pixels(await response.blob());
+      if(current!==epoch || !ready) throw Error('Sign in again to save this skin.');
+      await saveSkin(image,name);
+    } finally { toggleControls(false); }
+  }
+});
 for (const [id,action] of Object.entries({
   file: async () => {
     pending=null; el('save').disabled=true; preview(saved);
@@ -68,8 +103,7 @@ for (const [id,action] of Object.entries({
     pending=await pixels(el('file').files[0]); preview(pending); el('save').disabled=false; status('Preview ready. Save to sync this skin.');
   },
   save: async () => {
-    await api('skin','PUT',pending.data,'application/octet-stream'); saved=pending; pending=null;
-    el('file').value=''; el('remove').hidden=false; status('Skin saved. Your linked launcher will load it when opened.');
+    await saveSkin(pending);
   },
   remove: async () => {
     if (!confirm('Remove the saved skin from your wardrobe?')) return;
@@ -87,10 +121,10 @@ for (const [id,action] of Object.entries({
   logout: async () => {google.accounts.id.disableAutoSelect();reset();status('Signed out.');}
 })) {
   el(id).addEventListener(id === 'file' ? 'change' : 'click', async () => {
-    const controls = [...el('account').querySelectorAll('button,input')];
-    controls.forEach(node => node.disabled=true);
+    if(busy) return;
+    toggleControls(true);
     try { await action(); } catch(error) {status(error.message);}
-    finally { controls.forEach(node=>node.disabled=false);el('save').disabled=!pending; }
+    finally { toggleControls(false); }
   });
 }
 try {

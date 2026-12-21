@@ -23,8 +23,10 @@ The public `/android` page provides the signed Android development APK and corre
 
 ## Skin wardrobe
 
+Visitors can browse 48 built-in skins on `/skins`, search by name or arm model and filter by style. Choosing **Use skin** saves the selected PNG to the signed-in wardrobe through the same endpoint as a personal upload.
+
 The Google Identity Services web client runs on `/skins`. In Google Auth Platform, create a Web application OAuth client and register `https://insane.insanehost.qzz.io` as an authorized JavaScript origin. Register the Sites origin as well if visitors use it. Set the public client ID in the Site environment as `GOOGLE_WEB_CLIENT_ID`. Enable the intended audience in Google's consent configuration. This integration uses a Google ID token and requests no Drive or Gmail scopes.
 
 The Worker verifies Google's signature, audience, issuer and expiry. It keys one private skin by the Google account's stable subject and stores the PNG in R2. D1 tracks short-lived link codes bound to the Android launcher's verifier and expiring read-only device sessions. The website can remove the skin or disconnect every launcher. The Android Red account screen can disconnect the current local profile. Minecraft account sign-in remains independent.
 
-Run `npm ci`, `node scripts/test-wardrobe.mjs` and `npm run build`. Include the SQL migration from `drizzle/` with the Worker when publishing.
+Run `npm ci`, `node scripts/test-wardrobe.mjs` and `npm run build`. Run `node scripts/test-skin-gallery.mjs` against the built Worker. Include the SQL migration from `drizzle/` with the Worker when publishing.
