@@ -1,5 +1,9 @@
 package com.ashmeet.hyperlauncher.activity
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
@@ -325,6 +329,16 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
         super.onResume()
         ContextExecutor.setActivity(this)
         InstanceInstaller.postInstallCheck(this)
+        lifecycleScope.launch {
+            val changed = withContext(Dispatchers.IO) {
+                runCatching {
+                    val account = Accounts.getCurrent()
+                    account != null && account.authType == com.ashmeet.hyperbackend.authenticator.AuthType.LOCAL &&
+                        com.ashmeet.hyperlauncher.skin.WebsiteWardrobe.sync(this@LauncherActivity,account)
+                }.getOrDefault(false)
+            }
+            if (changed) ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER,true)
+        }
     }
 
     override fun onPause() {

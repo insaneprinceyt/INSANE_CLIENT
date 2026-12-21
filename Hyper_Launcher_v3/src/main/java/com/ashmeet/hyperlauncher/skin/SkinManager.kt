@@ -79,7 +79,8 @@ class SkinManager(private val analyzer: SkinAnalyzerFacade) {
 
     @Synchronized
     fun registerAndStartServer(account: Account): String? {
-        val skinFile = account.skinPath?.let { File(it) }?.takeIf { it.exists() }
+        val websiteSkin = WebsiteWardrobe.skin(account)
+        val skinFile = websiteSkin ?: account.skinPath?.let { File(it) }?.takeIf { it.exists() }
         val capeFile = account.capePath?.let { File(it) }?.takeIf { it.exists() }
 
         if (skinFile == null && capeFile == null && !account.isLocal) {
@@ -92,7 +93,7 @@ class SkinManager(private val analyzer: SkinAnalyzerFacade) {
         val skin: PlayerSkin? = skinBytes?.let { analyzer.prepareSkin(it) }
         val cape: PlayerCape? = capeBytes?.let { analyzer.prepareCape(it) }
 
-        val model = account.skinModel ?: skin?.model ?: SkinModelType.NONE
+        val model = if (websiteSkin != null && skin != null) skin.model else account.skinModel ?: skin?.model ?: SkinModelType.NONE
         val profileId = if (account.profileId.isNullOrEmpty() || account.profileId.contains("00000000")) {
             LocalUuidUtils.generateProfileId(account.username, model)
         } else {

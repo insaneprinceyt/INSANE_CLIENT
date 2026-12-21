@@ -1,0 +1,104 @@
+const el = id => document.getElementById(id);
+const challenge = new URLSearchParams(location.hash.slice(1)).get('launcher');
+const linking = /^[A-Za-z0-9_-]{43}$/.test(challenge || '');
+el('return').addEventListener('click', () => history.replaceState(null,'',location.pathname));
+let credential, pending, saved, epoch = 0;
+const status = message => { el('status').textContent = message; };
+
+function reset() {
+  epoch++;
+  credential = pending = saved = null;
+  el('account').hidden = el('face').hidden = el('return').hidden = true;
+  el('empty').hidden = el('login').hidden = false;
+  el('save').disabled = true;
+  el('file').value = '';
+  el('link').hidden = false;
+  el('return').removeAttribute('href');
+}
+async function api(path, method = 'GET', body, type) {
+  const headers = {Authorization:'Bearer '+credential};
+  if (type) headers['Content-Type'] = type;
+  const res = await fetch('/api/wardrobe/'+path,{method,headers,body,cache:'no-store',redirect:'error'});
+  if (!res.ok) {
+    if (res.status === 401) reset();
+    throw Error((await res.json()).error || 'Try again.');
+  }
+  return res;
+}
+async function pixels(blob) {
+  if (blob.size > 512*1024) throw Error('Choose a skin PNG smaller than 512 KiB.');
+  const h = new DataView(await blob.slice(0,24).arrayBuffer());
+  if (h.byteLength < 24 || h.getUint32(0) !== 0x89504e47 || h.getUint32(4) !== 0x0d0a1a0a ||
+      h.getUint32(12) !== 0x49484452 || h.getUint32(16) !== 64 || ![32,64].includes(h.getUint32(20)))
+    throw Error('Choose a 64×64 or 64×32 Minecraft PNG.');
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d'); ctx.drawImage(bitmap,0,0);
+    return ctx.getImageData(0,0,canvas.width,canvas.height);
+  } finally { bitmap.close(); }
+}
+function preview(image) {
+  el('face').hidden = !image; el('empty').hidden = !!image;
+  if (!image) return;
+  const src = document.createElement('canvas');
+  src.width = image.width; src.height = image.height; src.getContext('2d').putImageData(image,0,0);
+  const ctx = el('face').getContext('2d');
+  ctx.clearRect(0,0,8,8); ctx.drawImage(src,8,8,8,8,0,0,8,8); ctx.drawImage(src,40,8,8,8,0,0,8,8);
+}
+async function signIn(response) {
+  reset();
+  const current = epoch;
+  credential = response.credential;
+  try {
+    const res = await api('skin');
+    const image = res.status === 204 ? null : await pixels(await res.blob());
+    if (current !== epoch) return;
+    saved = image; preview(saved);
+    el('account').hidden = false; el('login').hidden = true; el('remove').hidden = !saved;
+    el('link-section').hidden = !linking;
+    status(saved ? 'Your saved skin is ready.' : 'Choose a skin PNG to get started.');
+  } catch (error) {reset();status(error.message);}
+}
+for (const [id,action] of Object.entries({
+  file: async () => {
+    pending=null; el('save').disabled=true; preview(saved);
+    if (!el('file').files[0]) return;
+    pending=await pixels(el('file').files[0]); preview(pending); el('save').disabled=false; status('Preview ready. Save to sync this skin.');
+  },
+  save: async () => {
+    await api('skin','PUT',pending.data,'application/octet-stream'); saved=pending; pending=null;
+    el('file').value=''; el('remove').hidden=false; status('Skin saved. Your linked launcher will load it when opened.');
+  },
+  remove: async () => {
+    if (!confirm('Remove the saved skin from your wardrobe?')) return;
+    await api('skin','DELETE'); saved=pending=null; preview(null); el('file').value='';el('remove').hidden=true;status('Saved skin removed.');
+  },
+  link: async () => {
+    const {code}=await (await api('link','POST',challenge,'text/plain')).json();
+    el('return').href='insaneclient-red://wardrobe/complete?code='+encodeURIComponent(code);
+    el('return').hidden=false;el('link').hidden=true;status('Tap Return to INSANE CLIENT within five minutes.');
+  },
+  revoke: async () => {
+    if (!confirm('Disconnect every launcher linked to this wardrobe?')) return;
+    await api('devices','DELETE');status('Launchers disconnected.');
+  },
+  logout: async () => {google.accounts.id.disableAutoSelect();reset();status('Signed out.');}
+})) {
+  el(id).addEventListener(id === 'file' ? 'change' : 'click', async () => {
+    const controls = [...el('account').querySelectorAll('button,input')];
+    controls.forEach(node => node.disabled=true);
+    try { await action(); } catch(error) {status(error.message);}
+    finally { controls.forEach(node=>node.disabled=false);el('save').disabled=!pending; }
+  });
+}
+try {
+  const config = await (await fetch('/api/wardrobe/config',{cache:'no-store'})).json();
+  if (!config.clientId) throw Error('Google sign-in will be available after the site owner connects Google.');
+  const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
+  await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>reject(Error('Google sign-in could not load.'));document.head.append(script);});
+  google.accounts.id.initialize({client_id:config.clientId,callback:signIn,auto_select:false});
+  google.accounts.id.renderButton(el('google'),{theme:'filled_black',size:'large',text:'signin_with'});
+  status('');
+} catch(error){status(error.message);}

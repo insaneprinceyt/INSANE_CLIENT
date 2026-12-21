@@ -25,6 +25,7 @@ object SkinUtils {
 
     fun getSkinUrl(account: Account?): String? {
         if (account == null) return null
+        com.ashmeet.hyperlauncher.skin.WebsiteWardrobe.skin(account)?.let { return "file://${it.absolutePath}" }
         if (!account.skinPath.isNullOrEmpty()) {
             return "file://${account.skinPath}"
         }
@@ -57,6 +58,7 @@ object SkinUtils {
 
 
     fun getModelType(account: Account?): String {
+        com.ashmeet.hyperlauncher.skin.WebsiteWardrobe.skin(account)?.let { return if (it.name.endsWith("-ALEX.png")) "slim" else "default" }
         return when (account?.skinModel) {
             SkinModelType.ALEX -> "slim"
             else -> "default"
@@ -191,7 +193,7 @@ object SkinUtils {
     @Composable
     fun rememberSkinHead(account: Account?): State<Bitmap?> {
         val context = LocalContext.current
-        val stableKey = "${account?.profileId}_${account?.skinPath}_${account?.username}_3D"
+        val stableKey = "${account?.profileId}_${getSkinUrl(account)}_${account?.username}_3D"
         return produceState(initialValue = null, stableKey) {
             value = renderHead(context, account)
         }
@@ -201,7 +203,7 @@ object SkinUtils {
     @Composable
     fun rememberSkinHead2D(account: Account?): State<Bitmap?> {
         val context = LocalContext.current
-        val stableKey = "${account?.profileId}_${account?.skinPath}_${account?.username}_2D"
+        val stableKey = "${account?.profileId}_${getSkinUrl(account)}_${account?.username}_2D"
         return produceState(initialValue = null, stableKey) {
             if (account != null) {
                 val skinUrl = getSkinUrl(account)

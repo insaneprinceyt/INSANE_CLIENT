@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.10"><img src="https://img.shields.io/badge/version-2.2.10-55e5aa" alt="Version 2.2.10"></a>
+  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.11"><img src="https://img.shields.io/badge/version-2.2.11-55e5aa" alt="Version 2.2.11"></a>
   <img src="https://img.shields.io/badge/Android-8.1%2B-3DDC84?logo=android&logoColor=white" alt="Java launcher: Android 8.1 or newer">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0-blue" alt="LGPL-3.0 license"></a>
 </p>
@@ -36,7 +36,9 @@ Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See t
 
 ## Android features
 
-Android **Red 2.2.10** installs Java data packs per world. Open **Home → Data packs** or the **Data packs** tab in the content installer. Browse or search Modrinth, select a game version and release, then choose the destination world. When a release includes an identifiable companion resource pack, the launcher downloads and enables its textures once per instance. To add textures to an existing install such as Godcaster beta.7, select the same release and world again. Close Minecraft before installing. Use **+ → Import Data packs** for a local ZIP. Reopen the world to load it. Check for signed Red updates under **Settings → Miscellaneous**.
+Android **Red 2.2.11** adds a website skin wardrobe for local profiles. Save a PNG on the website, then open **Accounts → + → Website skin** and link the same Google account. The launcher caches the last synced skin for offline use. Direct Google sign-in requires the site owner to configure a Google Web client ID. [Open the wardrobe](https://insane.insanehost.qzz.io/skins).
+
+Red installs Java data packs per world. Open **Home → Data packs** or the **Data packs** tab in the content installer. Browse or search Modrinth, select a game version and release, then choose the destination world. When a release includes an identifiable companion resource pack, the launcher downloads and enables its textures once per instance. To add textures to an existing install such as Godcaster beta.7, select the same release and world again. Close Minecraft before installing. Use **+ → Import Data packs** for a local ZIP. Reopen the world to load it. Check for signed Red updates under **Settings → Miscellaneous**.
 
 | Area | Included features |
 | --- | --- |
@@ -52,12 +54,12 @@ The dedicated Hyper Client option remains removed. **Fabric + INSANE CLIENT** is
 
 ## Install on Android
 
-1. Download [Red 2.2.10](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 through 2.2.9 (code 27) and installs alongside Classic. Keep Classic installed.
+1. Download [Red 2.2.11](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 through 2.2.10 (code 28) and installs alongside Classic. Keep Classic installed.
 2. Close Minecraft and select a matching destination instance in Red.
 3. Open the folder icon → **+ → Import Old Data → Choose folder**. In the Files sidebar choose Classic 2.2.4 and select the old instance under instances, shared_dir or .minecraft. If Classic is hidden, select an accessible backup.
 4. Wait for the copy count. Check Saves before playing. Existing names are skipped. Only import mods you trust. Accounts, inaccessible private data and deleted worlds cannot be imported.
 
-Red package `com.insaneclient.launcher.red` · release 2.2.10 · code 28. Physical device validation is pending.
+Red package `com.insaneclient.launcher.red` · release 2.2.11 · code 29. Physical device validation is pending.
 
 ### Device requirements
 

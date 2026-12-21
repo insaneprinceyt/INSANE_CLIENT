@@ -2,5 +2,14 @@
   "name": "insane-client-site",
   "private": true,
   "type": "module",
-  "scripts": {"build": "node scripts/build.mjs"}
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "fast-png": "7.0.1",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7"
+  }
 }

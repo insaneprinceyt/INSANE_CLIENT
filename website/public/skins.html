@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Skin wardrobe · INSANE CLIENT</title><link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/skins.css">
+</head><body>
+<header><a href="/" class="brand"><img alt="" src="/assets/logo.svg" width="36" height="36"> INSANE <b>CLIENT</b></a><a href="/android">Android launcher</a></header>
+<main><div class="title"><h1>Skin wardrobe</h1><p>Choose your Minecraft skin here and wear it in INSANE CLIENT Red.</p></div>
+<div class="wardrobe"><section class="preview" aria-label="Skin preview"><canvas id="face" width="8" height="8" hidden></canvas><span id="empty">No skin selected</span></section>
+<section class="controls">
+<div id="login"><h2>Sign in to your wardrobe</h2><div id="google"></div></div>
+<div id="account" hidden><h2>Your skin</h2><label for="file">Skin PNG · 64×64 or 64×32 pixels</label><input type="file" id="file" accept="image/png,.png">
+<button id="save" disabled>Save skin</button> <button id="remove" class="secondary" hidden>Remove saved skin</button>
+<div id="link-section" hidden><h2>Link your launcher</h2><p>Give this local launcher profile read access to your skin.</p><button id="link">Link this launcher</button> <a class="button" id="return" hidden>Return to INSANE CLIENT</a></div>
+<details><summary>Account settings</summary><button id="revoke" class="secondary">Disconnect all launchers</button> <button id="logout" class="secondary">Sign out</button></details></div>
+<p id="status" role="status" aria-live="polite">Loading sign-in…</p></section></div>
+<p class="hint">On Android, select a local profile, open the account screen’s + menu and choose <strong>Website skin</strong>. Sign in there with the same Google account.</p></main>
+<script type="module" src="/skins.js"></script></body></html>

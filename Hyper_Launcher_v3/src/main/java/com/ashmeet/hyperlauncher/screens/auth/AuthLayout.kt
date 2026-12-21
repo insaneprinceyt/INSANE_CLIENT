@@ -80,6 +80,7 @@ fun AuthLayout(
     onCapeLibraryClick: () -> Unit = {},
     onFragmentViewCreated: (ViewGroup) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val animations = listOf("NewIdle", "DefaultIdle", "Walking", "Running", "Flying", "Wave", "Crouch", "Hit")
     var currentAnimation by remember { mutableStateOf(LauncherPreferences.PREF_SKIN_ANIMATION) }
     val backEquipment by remember {
@@ -95,7 +96,6 @@ fun AuthLayout(
     var skinModel by remember(currentAccount) {
         mutableStateOf(SkinUtils.getModelType(currentAccount))
     }
-    var customSkinPath by remember(currentAccount) { mutableStateOf(currentAccount?.skinPath) }
     var customCapePath by remember(currentAccount) { mutableStateOf(currentAccount?.capePath) }
 
     DisposableEffect(Unit) {
@@ -155,7 +155,7 @@ fun AuthLayout(
                         SkinPreview(
                             modifier = Modifier
                                 .fillMaxSize(),
-                            skinUrl = customSkinPath?.let { "file://$it" } ?: SkinUtils.getSkinUrl(currentAccount),
+                            skinUrl = SkinUtils.getSkinUrl(currentAccount),
                             model = skinModel,
                             animation = currentAnimation,
                             backEquipment = backEquipment,
@@ -271,6 +271,16 @@ fun AuthLayout(
                                 }
                             ) {
                                 val isMicrosoftOrElyBy = currentAccount?.authType == AuthType.MICROSOFT || currentAccount?.authType == AuthType.ELY_BY
+                                if (currentAccount?.authType == AuthType.LOCAL && context.packageName == "com.insaneclient.launcher.red") {
+                                    FloatingActionButtonMenuItem(
+                                        onClick = {
+                                            fabMenuExpanded = false
+                                            context.startActivity(android.content.Intent(context, com.ashmeet.hyperlauncher.activity.WardrobeActivity::class.java))
+                                        },
+                                        icon = { Icon(Icons.Rounded.AddReaction, contentDescription = null) },
+                                        text = { Text("Website skin") }
+                                    )
+                                }
                                 if (!isMicrosoftOrElyBy) {
                                     FloatingActionButtonMenuItem(
                                         onClick = {

@@ -20,3 +20,11 @@ The desktop files stay on GitHub; the Android APK/source routes and R2 objects r
 ## Android downloads
 
 The public `/android` page provides the signed Android development APK and corresponding source. Release binaries are held in the Sites-provisioned R2 `BUCKET` binding; they are streamed to the browser with attachment headers and byte-range support. See `worker/releases.json` for exact filenames, sizes and SHA-256 digests. Device and gameplay testing remain unverified, as described in the included build report.
+
+## Skin wardrobe
+
+The Google Identity Services web client runs on `/skins`. In Google Auth Platform, create a Web application OAuth client and register `https://insane.insanehost.qzz.io` as an authorized JavaScript origin. Register the Sites origin as well if visitors use it. Set the public client ID in the Site environment as `GOOGLE_WEB_CLIENT_ID`. Enable the intended audience in Google's consent configuration. This integration uses a Google ID token and requests no Drive or Gmail scopes.
+
+The Worker verifies Google's signature, audience, issuer and expiry. It keys one private skin by the Google account's stable subject and stores the PNG in R2. D1 tracks short-lived link codes bound to the Android launcher's verifier and expiring read-only device sessions. The website can remove the skin or disconnect every launcher. The Android Red account screen can disconnect the current local profile. Minecraft account sign-in remains independent.
+
+Run `npm ci`, `node scripts/test-wardrobe.mjs` and `npm run build`. Include the SQL migration from `drizzle/` with the Worker when publishing.

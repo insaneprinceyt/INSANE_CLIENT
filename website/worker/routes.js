@@ -1,3 +1,4 @@
+import {wardrobe} from './wardrobe.js';
 // Large release files stay in R2 and are streamed directly to the browser.
 async function download(request, env, release) {
   const meta = await env.BUCKET.head(release.key);
@@ -47,6 +48,7 @@ async function download(request, env, release) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/wardrobe/')) return wardrobe(request, env);
     if (url.pathname === '/api/pair' || url.pathname === '/connect.html' || url.pathname === '/connect.js') {
       return new Response('Launcher chat has been retired.', {status: 410});
     }
@@ -64,7 +66,7 @@ export default {
     if (url.pathname === RELEASES.apk.path) return Response.redirect(new URL("/android", url).href, 302);
     const release = Object.values(RELEASES).find(file => file.path === url.pathname);
     if (release) return download(request, env, release);
-    const pageRoutes = { '/': '/home.html', '/android': '/android.html', '/desktop': '/desktop.html' };
+    const pageRoutes = { '/': '/home.html', '/android': '/android.html', '/desktop': '/desktop.html', '/skins': '/skins.html' };
     const route = url.pathname === '/' ? '/' : url.pathname.replace(/\/$/, '');
     const path = pageRoutes[route] || url.pathname;
     const asset = ASSETS[path];
