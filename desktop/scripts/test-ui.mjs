@@ -297,7 +297,7 @@ try {
     return { background, ratio: (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05) };
   });
   assert.ok(lightContrast.background > .7 && lightContrast.ratio >= 4.5, 'Light theme must remain light with readable text'); checks++;
-  assert.deepEqual((await lastCall('saveSettings')).input, { javaPath: '/opt/java/bin/java', memoryMb: 6144, showSnapshots: true, theme: 'light' }); checks++;
+  assert.deepEqual((await lastCall('saveSettings')).input, { javaPath: '/opt/java/bin/java', memoryMb: 6144, showSnapshots: true, shareUsage: false, theme: 'light' }); checks++;
   await page.getByLabel('Launcher theme', { exact: true }).selectOption('dark');
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
   await page.waitForFunction(() => !document.documentElement.classList.contains('light-theme'));

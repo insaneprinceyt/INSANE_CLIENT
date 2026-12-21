@@ -731,6 +731,7 @@ function renderSettings() {
   const memory = element('input', { type: 'range', min: 1024, max: 32768, step: 512, value: state.settings.memoryMb, id: 'memory-setting' });
   const memoryValue = element('output', { for: 'memory-setting' }, `${(Number(memory.value) / 1024).toFixed(1)} GB`);
   memory.addEventListener('input', () => { memoryValue.textContent = `${(Number(memory.value) / 1024).toFixed(1)} GB`; });
+  const shareUsage = element('input', { type: 'checkbox', checked: state.settings.shareUsage === true, id: 'usage-setting' });
   const snapshots = element('input', { type: 'checkbox', checked: state.settings.showSnapshots, id: 'snapshots-setting' });
   const theme = element('select', { id: 'theme-setting', 'aria-label': 'Launcher theme' });
   options(theme, [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'Follow system' }], state.settings.theme || 'dark');
@@ -747,12 +748,15 @@ function renderSettings() {
   const submit = element('button', { type: 'submit', class: 'button primary', disabled: busy() }, icon('check', 16), 'Save settings');
   form.append(element('section', { class: 'settings-panel' }, element('h2', {}, 'Game performance'), javaField, memoryField),
     element('section', { class: 'settings-panel' }, element('h2', {}, 'Launcher preferences'),
+      element('div', { class: 'setting-row' }, element('div', {}, element('label', { class: 'field-label', for: 'usage-setting' }, 'Share anonymous usage'),
+        element('p', { class: 'setting-description' }, 'Count this installation while the launcher is active. Sends a random installation ID and platform.')),
+        element('label', { class: 'checkbox' }, shareUsage, 'Enabled')),
       element('div', { class: 'setting-row' }, element('div', {}, element('label', { class: 'field-label', for: 'theme-setting' }, 'Appearance'), element('p', { class: 'setting-description' }, 'Choose a theme that feels like home.')), theme),
       element('div', { class: 'setting-row' }, element('div', {}, element('label', { class: 'field-label', for: 'snapshots-setting' }, 'Show snapshots'), element('p', { class: 'setting-description' }, 'Include experimental versions when creating custom instances.')), element('label', { class: 'checkbox' }, snapshots, 'Enabled'))), failures,
     element('div', { class: 'settings-footer' }, element('span', {}, `${state.app.name} ${state.app.version} · ${state.app.platform} ${state.app.arch}`), submit));
   form.addEventListener('submit', async event => {
     event.preventDefault(); submit.disabled = true; failures.replaceChildren();
-    try { await request('saveSettings', { javaPath: java.value.trim(), memoryMb: Number(memory.value), showSnapshots: snapshots.checked, theme: theme.value }); toast('Settings saved. You’re all set.'); await refresh(); }
+    try { await request('saveSettings', { javaPath: java.value.trim(), memoryMb: Number(memory.value), showSnapshots: snapshots.checked, shareUsage: shareUsage.checked, theme: theme.value }); toast('Settings saved. You’re all set.'); await refresh(); }
     catch (error) { failures.replaceChildren(errorBox(error)); submit.disabled = false; }
   });
   main.append(form, element('div', { class: 'section-heading' }, element('span', { class: 'section-label' }, 'FILES & TROUBLESHOOTING')), element('div', { class: 'toolbar' }, button('Open launcher folder', event => act('openFolder', {}, event.currentTarget), { icon: 'folder' }), button('Open logs', event => act('openFolder', { kind: 'logs' }, event.currentTarget), { icon: 'file' })));

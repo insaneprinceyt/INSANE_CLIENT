@@ -458,6 +458,7 @@ test('activation during credential loading waits for services and IPC before ope
   vm.runInNewContext(source, {
     fs, path, createHash, fileURLToPath, pathToFileURL, process, URL, setTimeout, clearTimeout, app,
     BrowserWindow: Window, StateStore: class {}, AccountService: StartupAccounts,
+    usageReporter: () => () => {}, setInterval: () => ({unref() {}}), clearInterval() {},
     GameEngine: class {}, ContentService: class {}, safeStorage: {},
     Menu: { setApplicationMenu() {}, buildFromTemplate: value => value },
     electronSession: { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } },

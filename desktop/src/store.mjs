@@ -36,7 +36,7 @@ export class StateStore {
     this.file = path.join(this.root, 'state.json');
     this.data = {
       schema: 1, selectedInstanceId: null, instances: [],
-      settings: { javaPath: '', memoryMb: Math.max(1024, Math.min(4096, Math.floor(os.totalmem() / 1048576 / 2 / 512) * 512)), showSnapshots: false, theme: 'dark' }
+      settings: { javaPath: '', memoryMb: Math.max(1024, Math.min(4096, Math.floor(os.totalmem() / 1048576 / 2 / 512) * 512)), showSnapshots: false, shareUsage: false, theme: 'dark' }
     };
     if (fs.existsSync(this.file)) {
       if (fs.lstatSync(this.file).isSymbolicLink()) throw new Error('The launcher state file must not be a linked file.');
@@ -58,7 +58,7 @@ export class StateStore {
     if (typeof javaPath !== 'string' || javaPath.length > 4096 || javaPath.includes('\0') || (javaPath && !path.isAbsolute(javaPath))) throw new Error('Choose the Java executable using Browse.');
     if (!Number.isInteger(input.memoryMb) || input.memoryMb < 1024 || input.memoryMb > 32768) throw new Error('Memory must be between 1024 and 32768 MB.');
     if (!['dark', 'light', 'system'].includes(input.theme)) throw new Error('Invalid theme.');
-    return { javaPath, memoryMb: input.memoryMb, showSnapshots: Boolean(input.showSnapshots), theme: input.theme };
+    return { javaPath, memoryMb: input.memoryMb, showSnapshots: Boolean(input.showSnapshots), shareUsage: input.shareUsage === true, theme: input.theme };
   }
   write() {
     const temp = `${this.file}.${randomUUID()}.tmp`;

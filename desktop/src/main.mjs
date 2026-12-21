@@ -1,4 +1,5 @@
 import './network.mjs';
+import { usageReporter } from './usage.mjs';
 import { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session as electronSession, Menu } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,7 @@ let window, store, accounts, engine, content, busy = false, child = null, runnin
 let activeSecrets = [];
 let lastProgress = 0;
 let initialized = false;
+let reportUsage = () => {};
 const stopRequests = new WeakSet();
 const redact = value => {
   let result = String(value ?? '').slice(0, 12000);
@@ -236,7 +238,7 @@ const actions = {
     if (selected.accounts.find(a => a.id === selected.selectedAccountId)?.type !== 'microsoft') throw new Error('World Host friends requires a Microsoft account that owns Minecraft Java Edition.');
     return work(() => content.installFriends(instance));
   },
-  saveSettings: p => { assertIdle(); return store.settings(p); },
+  saveSettings: p => { assertIdle(); const result = store.settings(p); void reportUsage(); return result; },
   chooseJava: async () => {
     assertIdle(); const result = await dialog.showOpenDialog(window, { title: 'Choose Java executable', properties: ['openFile'],
       ...(process.platform === 'win32' ? { filters: [{ name: 'Java executable', extensions: ['exe'] }] } : {}) });
@@ -268,6 +270,7 @@ function createWindow() {
     webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
+  window.on('focus', () => { void reportUsage(); });
   window.once('ready-to-show', () => window.show());
   window.on('close', event => {
     if (allowClose || (!busy && !child)) return;
@@ -287,6 +290,11 @@ else {
     electronSession.defaultSession.setPermissionCheckHandler(() => false);
     const root = path.join(app.getPath('userData'), 'launcher');
     store = new StateStore(root);
+    reportUsage = usageReporter(root, () => store.data.settings.shareUsage === true,
+      () => window && !window.isDestroyed() && window.isFocused());
+    const usageTimer = setInterval(reportUsage, 60_000);
+    usageTimer.unref();
+    app.once('will-quit', () => clearInterval(usageTimer));
     let config = {};
     try { config = JSON.parse(fs.readFileSync(path.join(bundleDirectory(), 'config.json'), 'utf8')); } catch { /* Optional publisher config. */ }
     accounts = new AccountService({ root, encrypt: text => safeStorage.encryptString(text), decrypt: data => safeStorage.decryptString(data),
