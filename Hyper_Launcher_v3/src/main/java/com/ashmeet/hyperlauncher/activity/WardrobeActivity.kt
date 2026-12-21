@@ -20,21 +20,52 @@ class WardrobeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val account = runCatching { Accounts.getCurrent() }.getOrNull()
-        if (account == null || account.authType != AuthType.LOCAL) {
-            message("Select a local Minecraft profile first.")
-            finish()
-            return
-        }
-        fun perform(action: () -> String) {
+        fun perform(returnToLauncher: Boolean = false, action: () -> String) {
             lifecycleScope.launch {
                 try {
                     val result = withContext(Dispatchers.IO) { action() }
                     ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER,true)
                     message(result)
+                    if (returnToLauncher) {
+                        startActivity(Intent(this@WardrobeActivity,LauncherActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    }
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { message(e.localizedMessage ?: "Could not connect to your wardrobe.") }
                 finally { finish() }
             }
+        }
+        if (intent.action == "com.insaneclient.ADD_GOOGLE_ACCOUNT") {
+            val input = android.widget.EditText(this).apply {
+                hint = "Local player name (optional)"
+                isSingleLine = true
+                filters = arrayOf(android.text.InputFilter.LengthFilter(16))
+            }
+            AlertDialog.Builder(this).setTitle("Continue with Google")
+                .setMessage("Sign in to INSANE CLIENT and sync your skin. Your first sign-in creates a local-play profile. An existing Google profile keeps its name.")
+                .setView(input).setNegativeButton("Cancel") { _, _ -> finish() }
+                .setOnCancelListener { finish() }
+                .setPositiveButton("Continue") { _,_ ->
+                    try { startActivity(Intent(Intent.ACTION_VIEW,WebsiteWardrobe.beginLogin(this,input.text.toString().trim()))) }
+                    catch (e: Exception) { message(e.localizedMessage ?: "Could not open Google sign-in.") }
+                    finish()
+                }.show()
+            return
+        }
+        val uri = intent.data
+        if (intent.action == Intent.ACTION_VIEW && uri?.scheme == "insaneclient-red" &&
+            uri.host == "wardrobe" && uri.path == "/signin") {
+            perform(returnToLauncher = true) {
+                val signed = WebsiteWardrobe.login(this,uri.getQueryParameter("code").orEmpty())
+                val synced = runCatching { WebsiteWardrobe.sync(this,signed) }.isSuccess
+                if (synced) "Signed in with Google as ${signed.username}." else "Signed in. Your skin will sync when online."
+            }
+            return
+        }
+        if (account == null || account.authType != AuthType.LOCAL) {
+            message("Select a local Minecraft profile first.")
+            finish()
+            return
         }
         if (intent.action == Intent.ACTION_VIEW) {
             val uri = intent.data

@@ -46,7 +46,14 @@ const challenge=createHash('sha256').update(verifier).digest('base64url');
 const {code}=await (await call('link','POST','signed-A',challenge)).json();
 const redeem=(value)=>call('redeem','POST',null,JSON.stringify({code,verifier:value}));
 assert.equal((await redeem(challenge)).status,401);
-const {token}=await (await redeem(verifier)).json();
+const {token,profileKey}=await (await redeem(verifier)).json();
+assert.match(profileKey,/^[A-Za-z0-9_-]{43}$/);
+const addAccount=async owner=>{
+  const grant=await (await call('link','POST',owner,challenge)).json();
+  return (await call('redeem','POST',null,JSON.stringify({code:grant.code,verifier}))).json();
+};
+assert.equal((await addAccount('signed-A')).profileKey,profileKey);
+assert.notEqual((await addAccount('signed-B')).profileKey,profileKey);
 assert.equal((await redeem(verifier)).status,401);
 assert.equal((await call('skin','DELETE',token)).status,401);
 assert.equal((await call('device/skin','GET','signed-A')).status,401);

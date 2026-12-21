@@ -54,6 +54,7 @@ fun MiscSettingsScreen(
     onRunDataMigrationClick: () -> Unit
 ) {
     val context = LocalContext.current
+    var shareUsage by remember { mutableStateOf(com.ashmeet.hyperlauncher.activity.LauncherUsage.enabled(context)) }
     var checkGameFiles by remember { mutableStateOf(LauncherPreferences.PREF_VERIFY_FILES) }
     var fastStartupCheck by remember { mutableStateOf(LauncherPreferences.PREF_RAPID_START) }
     var downloadSource by remember { mutableStateOf(LauncherPreferences.PREF_DOWNLOAD_SOURCE) }
@@ -154,6 +155,21 @@ fun MiscSettingsScreen(
                         LauncherPreferences.loadPreferences(context)
                     }
                 )
+            }
+
+            if (context.packageName == "com.insaneclient.launcher.red") {
+                SettingsCard(position = CardPosition.MIDDLE, useSurface = true) {
+                    SettingsSwitchItem(
+                        title = "Share anonymous usage",
+                        summary = "Count this installation while the launcher is active. Sends a random installation ID and platform.",
+                        icon = Icons.Default.Numbers,
+                        checked = shareUsage,
+                        onCheckedChange = { value ->
+                            shareUsage = value
+                            com.ashmeet.hyperlauncher.activity.LauncherUsage.setEnabled(context,value)
+                        }
+                    )
+                }
             }
 
             SettingsCard(position = CardPosition.MIDDLE, useSurface = true) {

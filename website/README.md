@@ -30,3 +30,9 @@ The Google Identity Services web client runs on `/skins`. In Google Auth Platfor
 The Worker verifies Google's signature, audience, issuer and expiry. It keys one private skin by the Google account's stable subject and stores the PNG in R2. D1 tracks short-lived link codes bound to the Android launcher's verifier and expiring read-only device sessions. The website can remove the skin or disconnect every launcher. The Android Red account screen can disconnect the current local profile. Minecraft account sign-in remains independent.
 
 Run `npm ci`, `node scripts/test-wardrobe.mjs` and `npm run build`. Run `node scripts/test-skin-gallery.mjs` against the built Worker. Include the SQL migration from `drizzle/` with the Worker when publishing.
+
+## Launcher administration
+
+Open `/admin` and sign in with the authorized Google account. The Worker verifies the Google token using the existing web client ID, then checks the verified email against the server-side secret `LAUNCHER_ADMIN_EMAIL`. The dashboard reports aggregate active installations by platform over 15 minutes, 24 hours, 7 days and 30 days. Participating launcher versions send a random installation ID and platform while the launcher is in the foreground. The database stores its hash and last-seen time. Older records expire from the report after 30 days and are pruned on new reports. Users can switch off reporting in launcher settings.
+
+Android Red's Add account screen opens `/launcher-login` with a device-generated PKCE challenge. A successful Google sign-in returns a short-lived single-use code to the device. The verified profile key identifies the local launcher profile on repeat sign-ins; the same Google account owns its wardrobe.

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Base64
 import com.ashmeet.hyperbackend.authenticator.AuthType
 import com.ashmeet.hyperbackend.authenticator.accounts.Account
+import com.ashmeet.hyperbackend.authenticator.accounts.Accounts
 import com.ashmeet.hyperbackend.lifecycle.ContextExecutor
 import org.json.JSONObject
 import java.io.File
@@ -52,12 +53,20 @@ object WebsiteWardrobe {
     }
     fun linked(context: Context, account: Account) = stateFile(profile(context,account)).isFile
 
-    @Synchronized fun begin(context: Context, account: Account): Uri {
+    @Synchronized fun begin(context: Context, account: Account): Uri =
+        startLink(File(profile(context,account),"pending.json"), "skins", "")
+
+    private fun loginFile(context: Context) = File(context.noBackupFilesDir,"google-login/pending.json")
+    @Synchronized fun beginLogin(context: Context, name: String): Uri {
+        require(name.isEmpty() || name.matches(Regex("[A-Za-z0-9_]{3,16}"))) { "Use 3–16 letters, numbers or underscores." }
+        return startLink(loginFile(context), "launcher-login", name)
+    }
+    private fun startLink(file: File, route: String, name: String): Uri {
         val verifier = base64(ByteArray(32).also { SecureRandom().nextBytes(it) })
         val pending = JSONObject().put("verifier",verifier).put("created",System.currentTimeMillis())
-        write(File(profile(context,account),"pending.json"),pending.toString().toByteArray())
+        write(file,pending.put("name",name).toString().toByteArray())
         val challenge = base64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
-        return Uri.parse("$SITE/skins#launcher=$challenge")
+        return Uri.parse("$SITE/$route#launcher=$challenge")
     }
 
     private fun connection(path: String, method: String, token: String? = null) =
@@ -84,29 +93,62 @@ object WebsiteWardrobe {
         }
     }
 
-    @Synchronized fun finish(context: Context, account: Account, code: String) {
+    private fun redeem(pending: JSONObject, code: String): JSONObject {
         require(tokenFormat.matches(code)) { "Invalid website link." }
-        val dir = profile(context, account)
-        val file = File(dir,"pending.json")
-        val pending = read(file)
         val verifier = pending.optString("verifier")
         require(tokenFormat.matches(verifier) && System.currentTimeMillis()-pending.optLong("created") in 0..900000L) {
             "Open Website skin from this local profile and sign in again."
         }
         val conn = connection("redeem","POST")
-        val token = try {
+        return try {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type","application/json")
             conn.outputStream.use { it.write(JSONObject().put("code",code).put("verifier",verifier).toString().toByteArray()) }
             if (conn.responseCode != 200) throw IOException("Link expired or unavailable. Sign in again from this launcher.")
-            JSONObject(String(bytes(conn,2048))).getString("token").also {
-                if (!tokenFormat.matches(it)) throw IOException("Invalid website response.")
+            JSONObject(String(bytes(conn,2048))).also {
+                if (!tokenFormat.matches(it.optString("token"))) throw IOException("Invalid website response.")
             }
         } finally { conn.disconnect() }
+    }
+
+    @Synchronized fun login(context: Context, code: String): Account {
+        val file = loginFile(context)
+        val pending = read(file)
+        val grant = redeem(pending,code)
+        val key = grant.getString("profileKey")
+        require(tokenFormat.matches(key)) { "Invalid Google profile." }
+        val profiles = Accounts.load().accounts
+        val account = profiles.firstOrNull { it.authType == AuthType.LOCAL && it.googleProfileKey == key } ?: run {
+            val chosen = pending.optString("name").ifEmpty { "Player_" + key.filter { it.isLetterOrDigit() }.take(9) }
+            require(profiles.none { it.username.equals(chosen,ignoreCase=true) }) { "That player name already exists. Sign in again with another name." }
+            val prepared = SkinManager.instance.prepareAccount(chosen)
+            Accounts.create {
+                it.username = chosen
+                it.profileId = prepared.profileId
+                it.googleProfileKey = key
+            }
+        }
+        saveGrant(profile(context,account),grant.getString("token"))
+        Accounts.setCurrent(account)
+        file.delete()
+        return account
+    }
+
+    @Synchronized fun finish(context: Context, account: Account, code: String) {
+        val dir = profile(context,account)
+        val file = File(dir,"pending.json")
+        val grant = redeem(read(file),code)
+        if (!account.googleProfileKey.isNullOrEmpty()) {
+            require(account.googleProfileKey == grant.optString("profileKey")) { "Choose the Google account for this profile." }
+        }
+        saveGrant(dir,grant.getString("token"))
+        file.delete()
+    }
+
+    private fun saveGrant(dir: File, token: String) {
         val old = read(stateFile(dir))
         write(stateFile(dir),JSONObject().put("token",token).toString().toByteArray())
         cached(dir,old)?.delete()
-        file.delete()
         old.optString("token").takeIf(tokenFormat::matches)?.let { revoke(it) }
     }
 

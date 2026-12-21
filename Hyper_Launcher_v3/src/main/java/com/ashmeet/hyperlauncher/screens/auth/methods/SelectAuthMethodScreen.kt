@@ -1,5 +1,7 @@
 package com.ashmeet.hyperlauncher.screens.auth.methods
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import com.ashmeet.hyperlauncher.utils.translation.translatedText
 import androidx.compose.foundation.layout.*
@@ -53,7 +55,8 @@ private val ElyByIcon = ImageVector.Builder(
 fun SelectAuthMethodScreen(
     onMicrosoftClick: () -> Unit,
     onElyByClick: () -> Unit,
-    onLocalClick: () -> Unit
+    onLocalClick: () -> Unit,
+    onGoogleClick: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -65,10 +68,21 @@ fun SelectAuthMethodScreen(
                 .fillMaxSize()
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.1f))
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            if (onGoogleClick != null) {
+                MineButton(
+                    text = "Continue with Google",
+                    onClick = onGoogleClick,
+                    icon = rememberVectorPainter(Icons.Default.SportsEsports),
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 50.dp
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
             MineButton(
                 text = translatedText(stringResource(R.string.auth_select_microsoft)),
                 onClick = onMicrosoftClick,

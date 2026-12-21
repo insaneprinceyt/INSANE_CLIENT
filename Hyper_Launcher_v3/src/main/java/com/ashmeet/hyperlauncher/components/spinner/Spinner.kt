@@ -477,7 +477,7 @@ fun AccountItemContent(
 
         Column {
             Text(
-                text = account.username,
+                text = if (account.googleProfileKey.isNullOrBlank()) account.username else "${account.username} · Google",
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold

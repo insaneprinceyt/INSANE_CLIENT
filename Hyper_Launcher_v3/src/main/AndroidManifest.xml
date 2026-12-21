@@ -52,6 +52,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="insaneclient-red" android:host="wardrobe" android:path="/complete" />
+                <data android:scheme="insaneclient-red" android:host="wardrobe" android:path="/signin" />
             </intent-filter>
         </activity>
         <activity

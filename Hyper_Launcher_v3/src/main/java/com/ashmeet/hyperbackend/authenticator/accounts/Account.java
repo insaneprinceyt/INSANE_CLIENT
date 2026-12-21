@@ -36,6 +36,8 @@ public class Account {
     public String clientToken = "0";
     public String xuid;
     public long expiresAt;
+    /** Opaque website identity associated with this local-play profile. */
+    public String googleProfileKey;
     public String skinPath;
     public String capePath;
     public SkinModelType skinModel;

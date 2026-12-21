@@ -20,6 +20,11 @@ class SelectAuthFragment : Fragment() {
             setContent {
                 PojavTheme {
                     SelectAuthMethodScreen(
+                        onGoogleClick = if (requireContext().packageName == "com.insaneclient.launcher.red") ({
+                            startActivity(android.content.Intent(requireContext(),
+                                com.ashmeet.hyperlauncher.activity.WardrobeActivity::class.java)
+                                .setAction("com.insaneclient.ADD_GOOGLE_ACCOUNT"))
+                        }) else null,
                         onMicrosoftClick = {
                             launchAuthFragment(
                                 MicrosoftLoginFragment::class.java,

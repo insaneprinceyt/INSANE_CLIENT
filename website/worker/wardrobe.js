@@ -12,7 +12,7 @@ const hash = async value => binaryId(new Uint8Array(await crypto.subtle.digest('
 const bearer = request => (request.headers.get('Authorization') || '').match(/^Bearer (\S{1,8192})$/)?.[1];
 const day = 86400000;
 
-async function googleOwner(token, clientId) {
+export async function googleClaims(token, clientId) {
   if (!token) return null;
   try {
     const {payload} = await jwtVerify(token, googleKeys, {
@@ -20,11 +20,15 @@ async function googleOwner(token, clientId) {
       audience: clientId, requiredClaims: ['sub','exp','iat']
     });
     if (payload.azp && payload.azp !== clientId) return null;
-    return typeof payload.sub === 'string' && /^[0-9]{1,64}$/.test(payload.sub) ? payload.sub : null;
+    return typeof payload.sub === 'string' && /^[0-9]{1,64}$/.test(payload.sub) ? payload : null;
   } catch { return null; }
 }
 
-async function readLimited(request, max) {
+async function googleOwner(token, clientId) {
+  return (await googleClaims(token, clientId))?.sub ?? null;
+}
+
+export async function readLimited(request, max) {
   if (Number(request.headers.get('Content-Length')) > max) throw new RangeError();
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array();
@@ -62,9 +66,9 @@ export async function wardrobe(request, env, verify = googleOwner) {
       const payload = JSON.parse(new TextDecoder().decode(await readLimited(request,512)));
       if (!tokenFormat.test(payload?.code || '') || !tokenFormat.test(payload?.verifier || '')) return reply(400,{error:'Invalid link.'});
       const device = randomId();
-      const row = await env.DB.prepare('UPDATE wardrobe_devices SET code_hash=NULL,challenge=NULL,token_hash=?,expires=? WHERE code_hash=? AND challenge=? AND expires>? RETURNING id')
+      const row = await env.DB.prepare('UPDATE wardrobe_devices SET code_hash=NULL,challenge=NULL,token_hash=?,expires=? WHERE code_hash=? AND challenge=? AND expires>? RETURNING owner')
         .bind(await hash(device), now+90*day, await hash(payload.code), await hash(payload.verifier), now).first();
-      return row ? reply(200,{token:device}) : reply(401,{error:'This link has expired. Start again in the launcher.'});
+      return row ? reply(200,{token:device,profileKey:await hash("launcher/"+row.owner)}) : reply(401,{error:'This link has expired. Start again in the launcher.'});
     }
     if ((path === 'device/skin' && method === 'GET') || (path === 'device' && method === 'DELETE')) {
       if (!token || !tokenFormat.test(token)) return reply(401,{error:'Link your launcher again.'});

@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Launcher activity · INSANE CLIENT</title><link rel="icon" href="/assets/logo.svg"><link rel="stylesheet" href="/skins.css"><link rel="stylesheet" href="/admin.css"></head>
+<body><header><a class="brand" href="/"><img src="/assets/logo.svg" width="36" height="36" alt="">INSANE <b>CLIENT</b></a><span>Admin</span></header>
+<main><div class="title"><h1>Launcher activity</h1><p id="intro">Sign in with your admin Google account to view active installations.</p></div>
+<div id="login"></div><p id="status" role="status">Loading sign-in…</p>
+<section id="report" hidden><div class="actions"><span id="updated"></span><button id="refresh" class="secondary">Refresh</button><button id="logout" class="secondary">Sign out</button></div>
+<div id="metrics" class="metrics"></div><h2>By platform</h2><div class="table-wrap"><table><thead><tr><th>Platform</th><th>15 min</th><th>24 hours</th><th>7 days</th><th>30 days</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="hint">Counts installations with “Share anonymous usage” enabled while the launcher is in the foreground. Each installation counts once per window, even with multiple profiles. Android Red 2.2.12 and desktop 1.2.2 start reporting after opt-in.</p></section></main>
+<script type="module" src="/admin.js"></script></body></html>

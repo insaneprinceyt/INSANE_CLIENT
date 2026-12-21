@@ -1,5 +1,8 @@
 package com.ashmeet.hyperlauncher.activity
 
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.delay
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -219,6 +222,14 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
         savedInstanceState?.remove("androidx:fragment:1")
         super.onCreate(savedInstanceState)
         RedUpdates.check(this, false)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    withContext(Dispatchers.IO) { LauncherUsage.report(this@LauncherActivity) }
+                    delay(60_000)
+                }
+            }
+        }
         LauncherComposeHelper.setContent(
             this,
             { mSettingButtonListener.onClick(null) },

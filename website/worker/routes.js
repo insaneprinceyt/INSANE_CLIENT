@@ -1,3 +1,4 @@
+import {launcherUsage} from './usage.js';
 import {wardrobe} from './wardrobe.js';
 // Large release files stay in R2 and are streamed directly to the browser.
 async function download(request, env, release) {
@@ -48,6 +49,7 @@ async function download(request, env, release) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/usage/heartbeat' || url.pathname === '/api/admin/activity') return launcherUsage(request, env);
     if (url.pathname.startsWith('/api/wardrobe/')) return wardrobe(request, env);
     if (url.pathname === '/api/pair' || url.pathname === '/connect.html' || url.pathname === '/connect.js') {
       return new Response('Launcher chat has been retired.', {status: 410});
@@ -66,7 +68,7 @@ export default {
     if (url.pathname === RELEASES.apk.path) return Response.redirect(new URL("/android", url).href, 302);
     const release = Object.values(RELEASES).find(file => file.path === url.pathname);
     if (release) return download(request, env, release);
-    const pageRoutes = { '/': '/home.html', '/android': '/android.html', '/desktop': '/desktop.html', '/skins': '/skins.html' };
+    const pageRoutes = { '/': '/home.html', '/android': '/android.html', '/desktop': '/desktop.html', '/skins': '/skins.html', '/admin':'/admin.html', '/launcher-login':'/launcher-login.html' };
     const route = url.pathname === '/' ? '/' : url.pathname.replace(/\/$/, '');
     const path = pageRoutes[route] || url.pathname;
     const asset = ASSETS[path];
@@ -75,7 +77,7 @@ export default {
     return new Response(request.method === 'HEAD' ? null : bytes, {headers: {
       'Content-Type': asset.type,
       'X-Frame-Options':'DENY',
-      'Referrer-Policy': path === '/skins.html' ? 'strict-origin-when-cross-origin' : 'no-referrer',
+      'Referrer-Policy': ['/skins.html','/admin.html','/launcher-login.html'].includes(path) ? 'strict-origin-when-cross-origin' : 'no-referrer',
       'Content-Length': String(bytes.length),
       'Cache-Control': 'private, no-cache',
       'X-Content-Type-Options': 'nosniff',
