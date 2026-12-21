@@ -75,7 +75,7 @@ export default {
     return new Response(request.method === 'HEAD' ? null : bytes, {headers: {
       'Content-Type': asset.type,
       'X-Frame-Options':'DENY',
-      'Referrer-Policy':'no-referrer',
+      'Referrer-Policy': path === '/skins.html' ? 'strict-origin-when-cross-origin' : 'no-referrer',
       'Content-Length': String(bytes.length),
       'Cache-Control': 'private, no-cache',
       'X-Content-Type-Options': 'nosniff',
