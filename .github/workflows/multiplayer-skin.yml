@@ -1,0 +1,19 @@
+name: Offline multiplayer skin lookup
+on:
+  pull_request:
+    paths:
+      - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/skin/server/**'
+      - 'scripts/tests/MultiplayerSkinTest.kt'
+      - '.github/workflows/multiplayer-skin.yml'
+permissions:
+  contents: read
+jobs:
+  texture-profiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and exercise local texture lookup
+        run: |
+          kotlinc Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/skin/server/TextureProfiles.kt scripts/tests/MultiplayerSkinTest.kt -include-runtime -d "$RUNNER_TEMP/skins.jar"
+          java -jar "$RUNNER_TEMP/skins.jar"

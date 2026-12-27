@@ -46,7 +46,7 @@ class OfflineYggdrasilServer(
 ) {
     @Suppress("PrivatePropertyName")
     private val TAG = "OfflineSkinServer"
-    private val byUuid = ConcurrentHashMap<String, Character>()
+    private val textureProfiles = TextureProfiles<Character>()
     private val byName = ConcurrentHashMap<String, Character>()
     private val textureStore = ConcurrentHashMap<String, ByteArray>()
 
@@ -69,12 +69,15 @@ class OfflineYggdrasilServer(
         username: String,
         profileId: String,
         skin: PlayerSkin? = null,
-        cape: PlayerCape? = null
+        cape: PlayerCape? = null,
+        useOfflineMultiplayerSkin: Boolean = false
     ) {
         val uuid = profileId.replace("-", "").lowercase()
         val char = Character(uuid, username, skin, cape)
-        byUuid[uuid] = char
         byName[username.lowercase()] = char
+        textureProfiles.register(uuid, username, useOfflineMultiplayerSkin) { textureId ->
+            if (textureId == uuid) char else char.copy(uuid = textureId)
+        }
         skin?.let { textureStore[it.hash] = it.bytes }
         cape?.let { textureStore[it.hash] = it.bytes }
         Log.d(TAG, "Added character: $username ($uuid)")
@@ -166,7 +169,7 @@ class OfflineYggdrasilServer(
             val uuid = rawUuid.replace("-", "").lowercase()
             Log.i(TAG, "INJECTOR: GET /profile/$rawUuid requested")
 
-            val char = byUuid[uuid]
+            val char = textureProfiles[uuid]
                 ?: run {
                     Log.w(TAG, "INJECTOR: Profile not found for UUID: $uuid")
                     return@get call.respond(HttpStatusCode.NoContent)

@@ -1,6 +1,7 @@
 package com.ashmeet.hyperlauncher.skin
 
 import android.util.Log
+import com.ashmeet.hyperbackend.authenticator.AuthType
 import com.ashmeet.hyperlauncher.skin.model.SkinModelType
 import com.ashmeet.hyperlauncher.skin.server.OfflineYggdrasilServer
 import com.ashmeet.hyperlauncher.utils.LocalUuidUtils
@@ -80,7 +81,7 @@ class SkinManager(private val analyzer: SkinAnalyzerFacade) {
     @Synchronized
     fun registerAndStartServer(account: Account): String? {
         val websiteSkin = WebsiteWardrobe.skin(account)
-        val skinFile = websiteSkin ?: account.skinPath?.let { File(it) }?.takeIf { it.exists() }
+        val skinFile = websiteSkin ?: account.skinPath?.let(::File)?.takeIf { it.isFile }
         val capeFile = account.capePath?.let { File(it) }?.takeIf { it.exists() }
 
         if (skinFile == null && capeFile == null && !account.isLocal) {
@@ -104,7 +105,8 @@ class SkinManager(private val analyzer: SkinAnalyzerFacade) {
             username = account.username,
             profileId = profileId,
             skin = skin,
-            cape = cape
+            cape = cape,
+            useOfflineMultiplayerSkin = account.authType == AuthType.LOCAL && skin != null
         )
 
         if (!isStarted) {
