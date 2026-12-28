@@ -11,6 +11,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import coil.imageLoader
 import coil.request.ImageRequest
+import com.ashmeet.hyperlauncher.skin.ServerSkinSettings
+import com.ashmeet.hyperlauncher.skin.WebsiteWardrobe
 import com.ashmeet.hyperlauncher.skin.model.SkinModelType
 import com.ashmeet.hyperlauncher.utils.skin.SkinLoader
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +27,7 @@ object SkinUtils {
 
     fun getSkinUrl(account: Account?): String? {
         if (account == null) return null
-        com.ashmeet.hyperlauncher.skin.WebsiteWardrobe.skin(account)?.let { return "file://${it.absolutePath}" }
+        (ServerSkinSettings.skin(account) ?: WebsiteWardrobe.skin(account))?.let { return "file://${it.absolutePath}" }
         if (!account.skinPath.isNullOrEmpty()) {
             return "file://${account.skinPath}"
         }
@@ -58,7 +60,7 @@ object SkinUtils {
 
 
     fun getModelType(account: Account?): String {
-        com.ashmeet.hyperlauncher.skin.WebsiteWardrobe.skin(account)?.let { return if (it.name.endsWith("-ALEX.png")) "slim" else "default" }
+        (ServerSkinSettings.skin(account) ?: WebsiteWardrobe.skin(account))?.let { return if (it.name.endsWith("-ALEX.png")) "slim" else "default" }
         return when (account?.skinModel) {
             SkinModelType.ALEX -> "slim"
             else -> "default"

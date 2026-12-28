@@ -3,12 +3,12 @@ package com.ashmeet.hyperlauncher.skin
 import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
+import com.ashmeet.hyperbackend.lifecycle.ContextExecutor
 import com.ashmeet.hyperbackend.authenticator.AuthType
 import com.ashmeet.hyperbackend.authenticator.accounts.Account
 import com.ashmeet.hyperlauncher.utils.HyperUtils
 import io.insaneclient.serverskin.JoinSkinCommand
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -21,22 +21,51 @@ object ServerSkinSettings {
         return AtomicFile(File(context.noBackupFilesDir, "server-skins/$name"))
     }
 
-    fun read(context: Context, account: Account): String? {
+    private data class Selection(val command: String, val texture: File?)
+    private val filename = Regex("[0-9a-f]{64}-(?:ALEX|STEVE)\\.png")
+
+    private fun selection(context: Context, account: Account): Selection? {
         val file = setting(context, account) ?: return null
         return try {
-            JoinSkinCommand.normalize(file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() })
-        } catch (_: FileNotFoundException) {
-            null
+            file.openRead().bufferedReader(Charsets.UTF_8).use { input ->
+                val command = JoinSkinCommand.normalize(input.readLine()) ?: return null
+                val name = input.readLine()
+                val texture = if (command.startsWith("skin set ") && name != null && filename.matches(name)) {
+                    File(file.baseFile.parentFile, "textures/$name").takeIf { it.isFile }
+                } else null
+                Selection(command, texture)
+            }
         } catch (_: IOException) {
             null
         }
     }
 
-    fun save(context: Context, account: Account, command: String?) {
-        val file = setting(context, account) ?: throw IOException("Choose a local profile.")
+    fun read(context: Context, account: Account): String? = selection(context, account)?.command
+
+    fun skin(account: Account?): File? {
+        if (account?.authType != AuthType.LOCAL || account.mSaveLocation == null) return null
+        return selection(ContextExecutor.getContext(), account)?.texture
+    }
+
+    @Synchronized
+    fun save(context: Context, account: Account, command: String?, skin: JavaUsernameSkin? = null) {
+        val settings = setting(context, account) ?: throw IOException("Choose a local profile.")
+        var value = command.orEmpty()
+        if (skin != null) {
+            require(command.equals("skin set ${skin.name}", ignoreCase = true))
+            val model = if (skin.slim) "ALEX" else "STEVE"
+            val name = "${skin.png.sha256Hex()}-$model.png"
+            val target = File(settings.baseFile.parentFile, "textures/$name")
+            if (!target.isFile) write(AtomicFile(target), skin.png)
+            value = "skin set ${skin.name}\n$name"
+        }
+        write(settings, value.toByteArray(Charsets.UTF_8))
+    }
+
+    private fun write(file: AtomicFile, bytes: ByteArray) {
         val output = file.startWrite()
         try {
-            output.write(command.orEmpty().toByteArray(Charsets.UTF_8))
+            output.write(bytes)
             file.finishWrite(output)
         } catch (e: Exception) {
             file.failWrite(output)

@@ -1,0 +1,33 @@
+name: Java username skin API
+on:
+  pull_request:
+    paths:
+      - 'website/**'
+      - 'scripts/tests/JavaUsernameSkinTest.kt'
+      - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/skin/JavaUsernameSkin.kt'
+      - '.github/workflows/java-skin-api.yml'
+permissions:
+  contents: read
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: website
+        run: |
+          npm ci
+          node scripts/test-java-skin.mjs
+          node scripts/test-wardrobe.mjs
+          node scripts/test-skin-gallery.mjs
+          npm run build
+      - name: Exercise Android lookup, fallback and texture restrictions
+        run: |
+          bash gradlew --version
+          gson=$(find "$HOME/.gradle/wrapper/dists" -type f -name 'gson-*.jar' -print -quit)
+          test -n "$gson"
+          kotlinc -classpath "$gson" Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/skin/JavaUsernameSkin.kt scripts/tests/JavaUsernameSkinTest.kt -include-runtime -d "$RUNNER_TEMP/username.jar"
+          java -cp "$RUNNER_TEMP/username.jar:$gson" JavaUsernameSkinTestKt

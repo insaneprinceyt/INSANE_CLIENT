@@ -19,6 +19,19 @@
     <p id="status" role="status" aria-live="polite">Loading sign-in…</p>
   </section>
 </div>
+<section class="collection" aria-labelledby="username-title">
+  <h2 id="username-title">Skin by Java username</h2>
+  <form id="username-form" class="library-heading">
+    <label class="search">Java Edition username <input id="username" required pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <button type="submit">Find skin</button>
+  </form>
+  <p id="username-status" class="count" role="status" aria-live="polite"></p>
+  <div id="username-result" hidden>
+    <canvas id="username-face" width="8" height="8" style="width:64px;height:64px;image-rendering:pixelated" aria-label="Player skin face"></canvas>
+    <button id="username-wear" type="button">Use in my wardrobe</button>
+    <button id="username-copy" type="button" class="secondary">Copy server command</button>
+  </div>
+</section>
 <section class="collection" aria-labelledby="gallery-title">
   <div class="library-heading"><h2 id="gallery-title">Skin gallery</h2><label class="search">Search skins <input id="search" type="search" placeholder="Name, style or model" autocomplete="off"></label></div>
   <div id="filters" class="filters" role="group" aria-label="Filter skins by style"></div>

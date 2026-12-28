@@ -46,9 +46,12 @@ async function pixels(blob) {
 function preview(image) {
   el('face').hidden = !image; el('empty').hidden = !!image;
   if (!image) return;
+  drawFace(el('face'),image);
+}
+function drawFace(face,image) {
   const src = document.createElement('canvas');
   src.width = image.width; src.height = image.height; src.getContext('2d').putImageData(image,0,0);
-  const ctx = el('face').getContext('2d');
+  const ctx = face.getContext('2d');
   ctx.clearRect(0,0,8,8); ctx.drawImage(src,8,8,8,8,0,0,8,8); ctx.drawImage(src,40,8,8,8,0,0,8,8);
 }
 async function signIn(response) {
@@ -127,6 +130,49 @@ for (const [id,action] of Object.entries({
     finally { toggleControls(false); }
   });
 }
+let foundSkin = null, lookupRequest;
+const usernameStatus = text => { el('username-status').textContent = text; };
+function clearLookup() {
+  lookupRequest?.abort();
+  foundSkin = null;
+  el('username-result').hidden = true;
+  usernameStatus('');
+}
+el('username').addEventListener('input', clearLookup);
+el('username-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  clearLookup();
+  const run = lookupRequest = new AbortController();
+  usernameStatus('Looking up skin…');
+  try {
+    const reply = await fetch('/api/skins/java/'+encodeURIComponent(el('username').value.trim()),{signal:run.signal});
+    if (!reply.ok) throw Error((await reply.json()).error || 'Skin lookup failed.');
+    const info = await reply.json();
+    const png = await fetch(info.skinUrl,{signal:run.signal});
+    if (!png.ok) throw Error('Could not load the skin image. Try again.');
+    const image = await pixels(await png.blob());
+    if (run.signal.aborted) return;
+    foundSkin = {info,image};
+    drawFace(el('username-face'),image);
+    el('username-result').hidden = false;
+    usernameStatus(info.username+' · '+info.model+' model');
+  } catch(error) { if(!run.signal.aborted) usernameStatus(error.message); }
+});
+el('username-wear').addEventListener('click',async () => {
+  if (!foundSkin || busy) return;
+  if (!ready) { status('Sign in with Google to save this skin.'); el('my-skin').focus(); return; }
+  const {info,image} = foundSkin;
+  toggleControls(true);
+  try { await saveSkin(image,info.username); usernameStatus(info.username+' saved to your wardrobe.'); }
+  catch(error) { usernameStatus(error.message); }
+  finally { toggleControls(false); }
+});
+el('username-copy').addEventListener('click',async () => {
+  if (!foundSkin) return;
+  const cmd=foundSkin.info.command;
+  try { await navigator.clipboard.writeText(cmd); usernameStatus('Copied '+cmd); }
+  catch { usernameStatus(cmd); }
+});
 try {
   const config = await (await fetch('/api/wardrobe/config',{cache:'no-store'})).json();
   if (!config.clientId) throw Error('Google sign-in will be available after the site owner connects Google.');

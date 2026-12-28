@@ -36,3 +36,7 @@ Run `npm ci`, `node scripts/test-wardrobe.mjs` and `npm run build`. Run `node sc
 Open `/admin` and sign in with the authorized Google account. The Worker verifies the Google token using the existing web client ID, then checks the verified email against the server-side secret `LAUNCHER_ADMIN_EMAIL`. The dashboard reports aggregate active installations by platform over 15 minutes, 24 hours, 7 days and 30 days. Participating launcher versions send a random installation ID and platform while the launcher is in the foreground. The database stores its hash and last-seen time. Older records expire from the report after 30 days and are pruned on new reports. Users can switch off reporting in launcher settings.
 
 Android Red's Add account screen opens `/launcher-login` with a device-generated PKCE challenge. A successful Google sign-in returns a short-lived single-use code to the device. The verified profile key identifies the local launcher profile on repeat sign-ins; the same Google account owns its wardrobe.
+
+## Public Java skin lookup
+
+`GET /api/skins/java/{username}` returns the canonical Java username, classic or slim model, same-origin PNG path, Minecraft texture URL and self-skin command. Append `/skin.png` for a 64×64 or legacy 64×32 PNG. Read access is public. Saving a looked-up skin to a wardrobe uses the existing Google sign-in. Invalid names return 400, missing skins 404, upstream rate limits 429 and upstream failures 502 or 504.
