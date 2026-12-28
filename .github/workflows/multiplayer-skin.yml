@@ -6,6 +6,10 @@ on:
       - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/skin/SkinManager.kt'
       - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/activity/ServerSkinActivity.kt'
       - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/components/spinner/Spinner.kt'
+      - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/skin/ServerSkinSettings.kt'
+      - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/utils/jre/GameRunner.kt'
+      - 'Hyper_Launcher_v3/src/main/assets/server-skin/**'
+      - 'server-skin-helper/shared/**'
       - 'scripts/tests/MultiplayerSkinTest.kt'
       - '.github/workflows/multiplayer-skin.yml'
 permissions:
@@ -32,5 +36,11 @@ jobs:
       - name: Set up the Android Red build tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
-      - name: Compile Android Red
-        run: bash gradlew :Hyper_Launcher_v3:compileFullReleaseKotlin -PredRelease=true --max-workers=3 --console=plain
+      - name: Build Android Red
+        run: bash gradlew :Hyper_Launcher_v3:assembleFullRelease -PredRelease=true --max-workers=3 --console=plain
+      - name: Verify bundled Fabric helpers
+        run: |
+          apk=$(find Hyper_Launcher_v3/build/outputs/apk/full/release -name '*.apk' -print -quit)
+          for target in 1.21.11 26.1.1; do
+            unzip -p "$apk" "assets/server-skin/$target.jar" | cmp - "Hyper_Launcher_v3/src/main/assets/server-skin/$target.jar"
+          done
