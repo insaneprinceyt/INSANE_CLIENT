@@ -8,7 +8,7 @@ mkdir -p "$assets"
 for pair in legacy:1.21.11 modern:26.1.1; do
     target=${pair%:*}
     version=${pair#*:}
-    jar="$helper/$target/build/libs/insane-server-skin-$version-1.0.0.jar"
+    jar="$helper/$target/build/libs/insane-server-skin-$version-1.1.0.jar"
     unzip -tq "$jar"
     # The injected handler must use the runtime namespace, including in production Fabric.
     annotation=$(javap -v -private -classpath "$jar" io.insaneclient.serverskin.ServerCommandsMixin)

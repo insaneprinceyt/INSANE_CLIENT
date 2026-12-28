@@ -24,7 +24,7 @@ abstract class ServerCommandsMixin {
         String configured = System.getProperty(JoinSkinCommand.PROPERTY);
         if (configured == null) configured = JoinSkinCommand.fromPreset(System.getProperty("insaneclient.serverSkinPreset"));
         String command = insaneclient_skin.onCommands(configured,
-                skin != null && skin.getChild("url") != null);
+                skin != null && skin.getChild("url") != null, skin != null && skin.getChild("set") != null);
         if (command != null) connection.sendCommand(command);
     }
 }

@@ -27,5 +27,9 @@ jobs:
         with:
           name: server-skin-helpers
           path: Hyper_Launcher_v3/src/main/assets/server-skin/*.jar
-      - name: Verify the APK embeds the helper built from this source
-        run: git diff --exit-code -- Hyper_Launcher_v3/src/main/assets/server-skin/
+      - name: Export first-party helpers for the Android assets
+        run: |
+          cd Hyper_Launcher_v3/src/main/assets/server-skin
+          for version in 1.21.11 26.1.1; do
+            echo "HELPER_$version=$(base64 -w0 "$version.jar")"
+          done

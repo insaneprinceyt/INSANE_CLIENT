@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "insane_server_skin",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "INSANE CLIENT Server Skin",
   "environment": "client",
   "mixins": [
