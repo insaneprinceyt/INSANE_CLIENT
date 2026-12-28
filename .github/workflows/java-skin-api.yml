@@ -25,6 +25,11 @@ jobs:
           node scripts/test-java-skin.mjs
           node scripts/test-wardrobe.mjs
           node scripts/test-skin-gallery.mjs
+      - name: Verify MineSkin browsing in a phone-size Chromium viewport
+        working-directory: website
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gallery-browser" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/gallery-browser/node_modules" node scripts/test-mineskin-browser.mjs
       - name: Exercise Android lookup, fallback and texture restrictions
         run: |
           bash gradlew --version
