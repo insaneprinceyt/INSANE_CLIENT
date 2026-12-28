@@ -43,6 +43,8 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.ashmeet.hyperlauncher.components.dialog.DialogTextInput
 import com.ashmeet.hyperlauncher.components.dialog.SimpleAlertDialog
+import com.ashmeet.hyperlauncher.skin.AndroidSkinAnalyzer
+import com.ashmeet.hyperlauncher.skin.ServerSkinSettings
 import com.ashmeet.hyperlauncher.skin.SkinManager
 import com.ashmeet.hyperlauncher.skin.SkinPreview
 import com.ashmeet.hyperlauncher.utils.translation.translatedText
@@ -125,45 +127,6 @@ private val featuredPlayers = listOf(
     "TangoTek", "Keralis", "BDoubleO100", "Rendog", "Xisuma", "ZombieCleo",
     "Cubfan135", "FalseSymmetry", "Stressmonster101", "Iskall85"
 )
-
-private fun fetchMineSkinFallback(page: Int): List<TextureItem> {
-    val items = mutableListOf<TextureItem>()
-    try {
-        val url = URL("https://api.mineskin.org/get/list/${page - 1}?size=24")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-            connectTimeout = 8000
-            readTimeout = 10000
-        }
-        if (conn.responseCode == HttpURLConnection.HTTP_OK) {
-            val jsonText = conn.inputStream.bufferedReader().use { it.readText() }
-            val json = JSONObject(jsonText)
-            val array = json.optJSONArray("skins")
-            if (array != null) {
-                for (i in 0 until array.length()) {
-                    val obj = array.optJSONObject(i) ?: continue
-                    val texUrl = obj.optString("url", "")
-                    val hashVal = texUrl.substringAfterLast("/")
-                    if (hashVal.length == 64) {
-                        val skinId = obj.optString("id", hashVal.take(12))
-                        val name = obj.optString("name", "Skin ${i + 1}").ifEmpty { "Skin ${i + 1}" }
-                        items.add(
-                            TextureItem(
-                                id = "mineskin_$skinId",
-                                name = name,
-                                url = "https://textures.minecraft.net/texture/$hashVal"
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    } catch (e: Exception) {
-        Log.e("TextureSelection", "MineSkin fallback error for page $page", e)
-    }
-    return items
-}
 
 @Composable
 fun Cape2DPreview(
@@ -262,7 +225,8 @@ fun TextureSelectionScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Browse, 1: Saved
+    var selectedTab by remember(type) { mutableIntStateOf(if (type == TextureType.SKIN) -1 else 0) }
+    val tabIndex = selectedTab + if (type == TextureType.SKIN) 1 else 0
     var browseItems by remember { mutableStateOf<List<TextureItem>>(emptyList()) }
     var isLoadingBrowse by remember { mutableStateOf(true) }
 
@@ -391,16 +355,6 @@ fun TextureSelectionScreen(
                 }
             }
 
-            if (items.isEmpty()) {
-                val mineSkinItems = fetchMineSkinFallback(page)
-                for (ms in mineSkinItems) {
-                    val hashVal = ms.url.substringAfterLast("/")
-                    if (seenHashes.add(hashVal)) {
-                        items.add(ms)
-                    }
-                }
-            }
-
             if (page == 1) {
                 val playersToLoad = if (items.size < 10) featuredPlayers else featuredPlayers.take(10)
                 for (player in playersToLoad) {
@@ -456,8 +410,9 @@ fun TextureSelectionScreen(
         }
     }
 
-    LaunchedEffect(type) {
+    LaunchedEffect(type, selectedTab == 0) {
         refreshSavedFiles()
+        if (selectedTab != 0 || browseItems.isNotEmpty()) return@LaunchedEffect
         isLoadingBrowse = true
         currentPage = 1
         val sources = if (type == TextureType.CAPE) capeSources else skinSources
@@ -491,6 +446,7 @@ fun TextureSelectionScreen(
     }
 
     fun applyTexture(item: TextureItem) {
+        if (isApplying) return
         if (account == null) {
             Toast.makeText(context, "No active account selected", Toast.LENGTH_SHORT).show()
             return
@@ -506,7 +462,7 @@ fun TextureSelectionScreen(
                     item.localFile
                 } else {
                     val sanitizedName = item.name.replace(Regex("[^a-zA-Z0-9_]"), "_").lowercase()
-                    val targetFile = File(folder, "${type.name.lowercase()}_${sanitizedName}_${System.currentTimeMillis()}.png")
+                    val targetFile = File(folder, "${type.name.lowercase()}_${sanitizedName.take(80)}_${System.currentTimeMillis()}.png")
 
                     withContext(Dispatchers.IO) {
                         if (item.url.startsWith("file://")) {
@@ -518,9 +474,18 @@ fun TextureSelectionScreen(
                                 connectTimeout = 10000
                                 readTimeout = 15000
                             }
-                            conn.inputStream.use { input ->
-                                FileOutputStream(targetFile).use { output -> input.copyTo(output) }
-                            }
+                            try {
+                                conn.inputStream.use { input ->
+                                    if (item.id.startsWith("mineskin_")) {
+                                        val bytes = MineSkinCatalog.readLimited(input, 128 * 1024)
+                                        if (!AndroidSkinAnalyzer.validate(bytes)) throw java.io.IOException("Invalid skin dimensions.")
+                                        targetFile.writeBytes(bytes)
+                                    } else FileOutputStream(targetFile).use { output -> input.copyTo(output) }
+                                }
+                            } catch (e: Exception) {
+                                targetFile.delete()
+                                throw e
+                            } finally { conn.disconnect() }
                         }
                     }
                     if (targetFile.exists() && targetFile.length() > 0) targetFile else null
@@ -531,6 +496,11 @@ fun TextureSelectionScreen(
                     if (type == TextureType.CAPE) {
                         account.capePath = path
                     } else {
+                        withContext(Dispatchers.IO) {
+                            if (item.id.startsWith("mineskin_")) {
+                                ServerSkinSettings.selectGallerySkin(context, account, item.id.removePrefix("mineskin_"), savedFile.readBytes())
+                            } else ServerSkinSettings.clearGalleryChoice(context, account)
+                        }
                         account.skinPath = path
                     }
                     account.save()
@@ -569,7 +539,7 @@ fun TextureSelectionScreen(
                 horizontalAlignment = Alignment.Start
             ) {
                 SecondaryTabRow(
-                    selectedTabIndex = selectedTab,
+                    selectedTabIndex = tabIndex,
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.primary,
                     divider = {},
@@ -577,7 +547,7 @@ fun TextureSelectionScreen(
                     indicator = @Composable {
                         TabRowDefaults.SecondaryIndicator(
                             modifier = Modifier
-                                .tabIndicatorOffset(selectedTab)
+                                .tabIndicatorOffset(tabIndex)
                                 .padding(horizontal = 20.dp)
                                 .clip(RoundedCornerShape(16.dp)),
                             height = 3.dp,
@@ -585,6 +555,10 @@ fun TextureSelectionScreen(
                         )
                     }
                 ) {
+                    if (type == TextureType.SKIN) {
+                        Tab(selected = selectedTab == -1, onClick = { selectedTab = -1 },
+                            text = { Text("MineSkin", fontWeight = FontWeight.Bold) })
+                    }
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
@@ -600,7 +574,9 @@ fun TextureSelectionScreen(
                 Spacer(modifier = Modifier.height(0.dp))
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    if (selectedTab == 0) {
+                    if (selectedTab == -1) {
+                        MineSkinGrid { applyTexture(it) }
+                    } else if (selectedTab == 0) {
                         if (isLoadingBrowse) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -892,6 +868,22 @@ fun TextureCard(
                             .padding(8.dp)
                             .clip(RoundedCornerShape(6.dp))
                     )
+                } else if (item.id.startsWith("mineskin_")) {
+                    val preview = remember(item.url) { ImageRequest.Builder(context).data(item.url).allowHardware(false)
+                        .setHeader("User-Agent","INSANE-CLIENT/1.0").build() }
+                    SubcomposeAsyncImage(model=preview, contentDescription=item.name, modifier=Modifier.size(88.dp),
+                        loading={ LoadingIndicator() }, error={ Text("Preview unavailable") },
+                        success={ result ->
+                            val bmp = (result.result.drawable as? BitmapDrawable)?.bitmap
+                            if (bmp != null) Canvas(Modifier.fillMaxSize()) {
+                                val face = bmp.width / 8
+                                val sizePx = IntSize(size.width.toInt(),size.height.toInt())
+                                if (face > 0 && bmp.height >= face*2) {
+                                    for (x in listOf(face,face*5)) drawImage(bmp.asImageBitmap(),IntOffset(x,face),
+                                        IntSize(face,face),IntOffset.Zero,sizePx,filterQuality=FilterQuality.None)
+                                }
+                            }
+                        })
                 } else if (item.localFile != null && item.localFile.exists()) {
                     SkinPreview(
                         modifier = Modifier.fillMaxSize(),

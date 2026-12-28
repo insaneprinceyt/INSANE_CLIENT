@@ -1,3 +1,4 @@
+import {mineFace} from './mineskin-gallery.js';
 const el = id => document.getElementById(id);
 const base = '/assets/wardrobe/';
 const pageSize = 12;
@@ -15,10 +16,20 @@ export function setupGallery({signedIn, signIn, save}) {
 
   function showSkin(skin) {
     selected = skin;
-    el('stage').style.setProperty('--tone',skin.color);
-    el('portrait').src = previewUrl(skin);
+    el('stage').style.setProperty('--tone',skin.color || '#813941');
+    const remote = skin.source === 'MineSkin';
+    el('portrait').hidden = remote;
+    el('mine-portrait').hidden = !remote;
+    el('mine-original').hidden = !remote;
+    if (remote) {
+      el('mine-portrait').replaceChildren(mineFace(skin.textureUrl,skin.name));
+      el('mine-original').href='https://mineskin.org/'+skin.id;
+    } else {
+      el('mine-portrait').replaceChildren();
+      el('portrait').src = previewUrl(skin);
+    }
     el('skin-name').textContent = skin.name;
-    el('skin-type').textContent = skin.category+' · '+skin.model+' arms';
+    el('skin-type').textContent = remote ? 'MineSkin' : skin.category+' · '+skin.model+' arms';
     el('selection-status').textContent = '';
     wear.textContent = signedIn() ? 'Use skin' : 'Sign in to use skin';
     wear.disabled = false;
@@ -88,7 +99,7 @@ export function setupGallery({signedIn, signIn, save}) {
     saving=true; wear.disabled=true; el('dismiss').disabled=true;
     el('selection-status').textContent='Saving skin…';
     try {
-      await save(base+skin.id+'.png',skin.name);
+      await save(skin.textureUrl || base+skin.id+'.png',skin.name);
       el('selection-status').textContent='Saved. Your linked launcher will sync when you open it.';
       wear.textContent='Skin saved';
     } catch(error) {
@@ -97,7 +108,7 @@ export function setupGallery({signedIn, signIn, save}) {
     } finally {saving=false;el('dismiss').disabled=false;}
   });
   load();
-  return {signedIn() {
+  return {open:showSkin, signedIn() {
     if (afterLogin) {
       const skin=afterLogin; afterLogin=null; showSkin(skin);
     } else if (dialog.open && selected) showSkin(selected);

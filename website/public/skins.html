@@ -32,8 +32,22 @@
     <button id="username-copy" type="button" class="secondary">Copy server command</button>
   </div>
 </section>
-<section class="collection" aria-labelledby="gallery-title">
-  <div class="library-heading"><h2 id="gallery-title">Skin gallery</h2><label class="search">Search skins <input id="search" type="search" placeholder="Name, style or model" autocomplete="off"></label></div>
+<section class="collection" aria-labelledby="library-title">
+  <h2 id="library-title">Skin library</h2>
+  <div class="filters" role="group" aria-label="Skin collection">
+    <button id="source-mine" aria-controls="mine-gallery" aria-pressed="true">MineSkin</button>
+    <button id="source-insane" aria-controls="insane-gallery" aria-pressed="false">INSANE collection</button>
+  </div>
+  <div id="mine-gallery">
+    <label class="search">Search MineSkin <input id="mine-query" type="search" maxlength="32" autocomplete="off"></label>
+    <p id="mine-status" class="count" role="status" aria-live="polite"></p>
+    <div id="mine-grid" class="grid"></div>
+    <button id="mine-more" class="secondary more" hidden>Load more skins</button>
+    <button id="mine-retry" class="secondary" hidden>Retry MineSkin</button>
+  </div>
+</section>
+<section id="insane-gallery" class="collection" aria-labelledby="gallery-title" hidden>
+  <div class="library-heading"><h2 id="gallery-title">INSANE collection</h2><label class="search">Search skins <input id="search" type="search" placeholder="Name, style or model" autocomplete="off"></label></div>
   <div id="filters" class="filters" role="group" aria-label="Filter skins by style"></div>
   <p id="matches" class="count" role="status">Loading skins…</p><div id="grid" class="grid"></div>
   <button id="more" class="secondary more" hidden>Show more skins</button><button id="retry" class="secondary" hidden>Retry gallery</button>
@@ -41,7 +55,7 @@
 <p class="hint">To sync on Android, select your local profile and open <strong>Accounts → + → Website skin</strong>. Link the same Google account.</p>
 </main>
 <dialog id="detail" aria-labelledby="skin-name"><button id="dismiss" aria-label="Close preview" class="dismiss" autofocus>×</button>
-  <div id="stage" class="stage"><img id="portrait" alt="" width="148" height="192"></div>
-  <div class="detail-info"><p id="skin-type"></p><h2 id="skin-name"></h2><p id="selection-status" role="status"></p><button id="wear">Use skin</button></div>
+  <div id="stage" class="stage"><img id="portrait" alt="" width="148" height="192"><span id="mine-portrait" hidden></span></div>
+  <div class="detail-info"><p id="skin-type"></p><h2 id="skin-name"></h2><a id="mine-original" target="_blank" rel="noopener noreferrer" hidden>View on MineSkin</a><p id="selection-status" role="status"></p><button id="wear">Use skin</button></div>
 </dialog>
 <script type="module" src="/skins.js"></script></body></html>

@@ -1,3 +1,4 @@
+import {setupMineSkinGallery} from './mineskin-gallery.js';
 import {setupGallery} from './skin-gallery.js';
 const el = id => document.getElementById(id);
 const challenge = new URLSearchParams(location.hash.slice(1)).get('launcher');
@@ -99,6 +100,7 @@ const gallery = setupGallery({
     } finally { toggleControls(false); }
   }
 });
+setupMineSkinGallery(gallery.open);
 for (const [id,action] of Object.entries({
   file: async () => {
     pending=null; el('save').disabled=true; preview(saved);

@@ -10,6 +10,7 @@ on:
       - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/utils/jre/GameRunner.kt'
       - 'Hyper_Launcher_v3/src/main/assets/server-skin/**'
       - 'server-skin-helper/shared/**'
+      - 'Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/screens/auth/skin/**'
       - 'scripts/tests/MultiplayerSkinTest.kt'
       - '.github/workflows/multiplayer-skin.yml'
 permissions:

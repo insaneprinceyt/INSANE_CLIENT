@@ -21,16 +21,17 @@ object ServerSkinSettings {
         return AtomicFile(File(context.noBackupFilesDir, "server-skins/$name"))
     }
 
-    private data class Selection(val command: String, val texture: File?)
+    private data class Selection(val command: String?, val texture: File?)
     private val filename = Regex("[0-9a-f]{64}-(?:ALEX|STEVE)\\.png")
 
     private fun selection(context: Context, account: Account): Selection? {
         val file = setting(context, account) ?: return null
         return try {
             file.openRead().bufferedReader(Charsets.UTF_8).use { input ->
-                val command = JoinSkinCommand.normalize(input.readLine()) ?: return null
+                val first = input.readLine()
+                val command = if (first == "gallery") null else JoinSkinCommand.normalize(first) ?: return null
                 val name = input.readLine()
-                val texture = if (command.startsWith("skin set ") && name != null && filename.matches(name)) {
+                val texture = if (name != null && filename.matches(name)) {
                     File(file.baseFile.parentFile, "textures/$name").takeIf { it.isFile }
                 } else null
                 Selection(command, texture)
@@ -60,6 +61,28 @@ object ServerSkinSettings {
             value = "skin set ${skin.name}\n$name"
         }
         write(settings, value.toByteArray(Charsets.UTF_8))
+    }
+
+    @Synchronized
+    fun selectGallerySkin(context: Context, account: Account, uuid: String, png: ByteArray) {
+        val settings = setting(context, account) ?: return
+        require(uuid.matches(Regex("[0-9a-f]{32}")))
+        val prepared = AndroidSkinAnalyzer.prepareSkin(png) ?: throw IOException("Invalid skin PNG.")
+        val name = "${prepared.hash}-${prepared.model.name}.png"
+        val target = File(settings.baseFile.parentFile, "textures/$name")
+        if (!target.isFile) write(AtomicFile(target), png)
+        val automatic = read(context, account) != null
+        val model = if (prepared.model.name == "ALEX") "slim" else "classic"
+        val first = if (automatic) "skin url \"https://minesk.in/$uuid\" $model" else "gallery"
+        write(settings, "$first\n$name".toByteArray(Charsets.UTF_8))
+    }
+
+    @Synchronized
+    fun clearGalleryChoice(context: Context, account: Account) {
+        val current = selection(context, account) ?: return
+        if (current.texture != null && current.command?.startsWith("skin set ") != true) {
+            setting(context, account)?.let { write(it, byteArrayOf()) }
+        }
     }
 
     private fun write(file: AtomicFile, bytes: ByteArray) {
