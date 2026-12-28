@@ -1,5 +1,8 @@
 package com.ashmeet.hyperlauncher.components.spinner
 
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import com.ashmeet.hyperlauncher.activity.ServerSkinActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -236,6 +239,9 @@ fun AccountSpinnerUI(
     containerColor: Color = MaterialTheme.colorScheme.surface
 ) {
     val isMatte = LauncherPreferences.PREF_LIQUID_GLASS_ELEMENTS_ENABLED
+    val context = LocalContext.current
+    val hasLocalProfile = selectedAccount?.authType == AuthType.LOCAL
+    val actionCount = if (hasLocalProfile) 2 else 1
 
     Box(modifier = modifier) {
         Surface(
@@ -414,13 +420,25 @@ fun AccountSpinnerUI(
                                     )
                                 }
                             },
-                            shapes = MenuDefaults.itemShape(0, 1),
+                            shapes = MenuDefaults.itemShape(0, actionCount),
                             colors = MenuDefaults.selectableItemColors(
                                 containerColor = Color.Transparent,
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
                             ),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                         )
+                        if (hasLocalProfile) {
+                            SelectableDropdownMenuItem(
+                                selected = false,
+                                onClick = {
+                                    onExpandedChange(false)
+                                    context.startActivity(Intent(context, ServerSkinActivity::class.java))
+                                },
+                                interactionSource = remember { MutableInteractionSource() },
+                                text = { Text("Multiplayer skin") },
+                                shapes = MenuDefaults.itemShape(1, actionCount)
+                            )
+                        }
                     }
                 }
             }

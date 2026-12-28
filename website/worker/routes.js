@@ -1,4 +1,5 @@
 import {launcherUsage} from './usage.js';
+import {javaSkin} from './java-skin.js';
 import {wardrobe} from './wardrobe.js';
 // Large release files stay in R2 and are streamed directly to the browser.
 async function download(request, env, release) {
@@ -49,6 +50,7 @@ async function download(request, env, release) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/skins/java/')) return javaSkin(request);
     if (url.pathname === '/api/usage/heartbeat' || url.pathname === '/api/admin/activity') return launcherUsage(request, env);
     if (url.pathname.startsWith('/api/wardrobe/')) return wardrobe(request, env);
     if (url.pathname === '/api/pair' || url.pathname === '/connect.html' || url.pathname === '/connect.js') {

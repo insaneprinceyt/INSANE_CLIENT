@@ -122,6 +122,8 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         }
     }
 
+    sourceSets.getByName("main").java.srcDir(rootProject.file("server-skin-helper/shared"))
+
     flavorDimensions.add("runtime")
 
     productFlavors {

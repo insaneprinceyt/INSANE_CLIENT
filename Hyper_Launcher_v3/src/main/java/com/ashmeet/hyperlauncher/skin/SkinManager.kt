@@ -1,6 +1,7 @@
 package com.ashmeet.hyperlauncher.skin
 
 import android.util.Log
+import com.ashmeet.hyperbackend.authenticator.AuthType
 import com.ashmeet.hyperlauncher.skin.model.SkinModelType
 import com.ashmeet.hyperlauncher.skin.server.OfflineYggdrasilServer
 import com.ashmeet.hyperlauncher.utils.LocalUuidUtils
@@ -79,8 +80,9 @@ class SkinManager(private val analyzer: SkinAnalyzerFacade) {
 
     @Synchronized
     fun registerAndStartServer(account: Account): String? {
-        val websiteSkin = WebsiteWardrobe.skin(account)
-        val skinFile = websiteSkin ?: account.skinPath?.let { File(it) }?.takeIf { it.exists() }
+        val namedSkin = ServerSkinSettings.skin(account)
+        val selectedOverride = namedSkin ?: WebsiteWardrobe.skin(account)
+        val skinFile = selectedOverride ?: account.skinPath?.let(::File)?.takeIf { it.isFile }
         val capeFile = account.capePath?.let { File(it) }?.takeIf { it.exists() }
 
         if (skinFile == null && capeFile == null && !account.isLocal) {
@@ -90,10 +92,12 @@ class SkinManager(private val analyzer: SkinAnalyzerFacade) {
         val skinBytes = skinFile?.readBytes()
         val capeBytes = capeFile?.readBytes()
 
-        val skin: PlayerSkin? = skinBytes?.let { analyzer.prepareSkin(it) }
+        val skin: PlayerSkin? = skinBytes?.let { analyzer.prepareSkin(it) }?.let { prepared ->
+            if (namedSkin == null) prepared else prepared.copy(model = if (namedSkin.name.endsWith("-ALEX.png")) SkinModelType.ALEX else SkinModelType.STEVE)
+        }
         val cape: PlayerCape? = capeBytes?.let { analyzer.prepareCape(it) }
 
-        val model = if (websiteSkin != null && skin != null) skin.model else account.skinModel ?: skin?.model ?: SkinModelType.NONE
+        val model = if (selectedOverride != null && skin != null) skin.model else account.skinModel ?: skin?.model ?: SkinModelType.NONE
         val profileId = if (account.profileId.isNullOrEmpty() || account.profileId.contains("00000000")) {
             LocalUuidUtils.generateProfileId(account.username, model)
         } else {
@@ -104,7 +108,8 @@ class SkinManager(private val analyzer: SkinAnalyzerFacade) {
             username = account.username,
             profileId = profileId,
             skin = skin,
-            cape = cape
+            cape = cape,
+            useOfflineMultiplayerSkin = account.authType == AuthType.LOCAL && skin != null
         )
 
         if (!isStarted) {

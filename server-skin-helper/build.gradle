@@ -1,0 +1,33 @@
+plugins {
+    id "net.fabricmc.fabric-loom-remap" version "1.16.3" apply false
+    id "net.fabricmc.fabric-loom" version "1.16.3" apply false
+}
+
+subprojects {
+    def obfuscated = project.name == "legacy"
+    def gameVersion = obfuscated ? "1.21.11" : "26.1.1"
+    apply plugin: obfuscated ? "net.fabricmc.fabric-loom-remap" : "net.fabricmc.fabric-loom"
+    group = "io.insaneclient"
+    version = "1.1.0"
+    base.archivesName.set("insane-server-skin-" + gameVersion)
+    sourceSets.main.java.srcDirs = [rootProject.file("src/main/java"), rootProject.file("shared")]
+    sourceSets.main.resources.srcDirs = [rootProject.file("src/main/resources")]
+    dependencies {
+        minecraft "com.mojang:minecraft:" + gameVersion
+        if (obfuscated) {
+            mappings loom.officialMojangMappings()
+            modImplementation "net.fabricmc:fabric-loader:0.19.2"
+        } else {
+            implementation "net.fabricmc:fabric-loader:0.19.2"
+        }
+    }
+    tasks.withType(JavaCompile).configureEach { options.release = obfuscated ? 21 : 25 }
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+    processResources {
+        inputs.property "gameVersion", gameVersion
+        filesMatching("fabric.mod.json") { expand(gameVersion: gameVersion) }
+    }
+}
