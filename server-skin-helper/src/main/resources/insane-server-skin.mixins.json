@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "io.insaneclient.serverskin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ServerCommandsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
