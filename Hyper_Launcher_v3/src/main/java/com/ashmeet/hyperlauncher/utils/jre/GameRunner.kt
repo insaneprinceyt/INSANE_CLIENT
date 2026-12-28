@@ -27,6 +27,7 @@ import com.ashmeet.hyperlauncher.extra.ExtraCore
 import com.ashmeet.hyperlauncher.runtime.RuntimeUtils
 import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreferences
 import com.ashmeet.hyperlauncher.skin.SkinManager
+import com.ashmeet.hyperlauncher.skin.ServerSkinSettings
 import com.ashmeet.hyperlauncher.utils.Architecture
 import com.ashmeet.hyperlauncher.utils.DateUtils
 import com.ashmeet.hyperlauncher.utils.DiscordRpcManager
@@ -311,6 +312,7 @@ object GameRunner {
         javaArgList.add("-Dorg.lwjgl.freetype.libname=" + HyperUtils.NATIVE_LIB_DIR + "/libfreetype.so")
         javaArgList.add("-DZstdNativePath=" + HyperUtils.NATIVE_LIB_DIR + "/libzstd-jni-1.5.7-6-dhcompat.so")
         HyperUtils.applyFCLPluginHooks(javaArgList, instance.getGameDirectory())
+        ServerSkinSettings.addLaunchArgs(activity, account, versionInfo.mainClass, versionId, javaArgList)
 
         activity.runOnUiThread {
             Toast.makeText(

@@ -8,6 +8,14 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.text.InputFilter
+import com.ashmeet.hyperlauncher.skin.ServerSkinSettings
+import io.insaneclient.serverskin.JoinSkinCommand
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
@@ -60,6 +68,7 @@ class ServerSkinActivity : ComponentActivity() {
         }
     }
     private var selectedProfile: String? = null
+    private lateinit var commandInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,15 +80,53 @@ class ServerSkinActivity : ComponentActivity() {
             finish()
             return
         }
+        val saved = ServerSkinSettings.read(this, account)
+        commandInput = EditText(this).apply {
+            setSingleLine()
+            hint = "/skin url \"https://minesk.in/…\" slim"
+            filters = arrayOf(InputFilter.LengthFilter(256))
+            setText(savedInstanceState?.getString("command_draft") ?: saved?.let { "/$it" }.orEmpty())
+            contentDescription = "Skin command from SkinsRestorer"
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (20 * resources.displayMetrics.density).toInt()
+            setPadding(padding, padding / 2, padding, 0)
+        }
+        panel.addView(TextView(this).apply {
+            text = "Save a skin command for ${account.username}. On Fabric 1.21.11 and 26.1.1 it runs once after joining each server that offers /skin url. Other players can see the skin if the server applies it."
+        })
+        panel.addView(commandInput)
+        val saveImage = Button(this).apply { text = "Save selected skin as PNG" }
+        val uploader = Button(this).apply { text = "Open SkinsRestorer uploader" }
+        panel.addView(saveImage)
+        panel.addView(uploader)
         val dialog = AlertDialog.Builder(this)
             .setTitle("Multiplayer skin")
-            .setMessage("To show ${account.username}’s skin to other players on a SkinsRestorer server, save the PNG, upload it, then run the command the uploader gives you in that server’s chat. The server remembers your choice on future joins. Repeat when you change your skin or use a different server.")
-            .setPositiveButton("Save PNG", null)
-            .setNeutralButton("Open uploader", null)
+            .setView(ScrollView(this).apply { addView(panel) })
+            .setPositiveButton("Save command", null)
+            .setNeutralButton("Turn off", null)
             .setNegativeButton("Close") { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .show()
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        fun save(command: String?) {
+            try {
+                ServerSkinSettings.save(this, account, command)
+                message(if (command == null) "Automatic skin command is off." else "Skin command saved for ${account.username}.")
+                finish()
+            } catch (_: IOException) {
+                message("Could not save the setting. Please try again.")
+            }
+        }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val command = JoinSkinCommand.normalize(commandInput.text.toString())
+            if (command == null) {
+                commandInput.error = "Paste the full /skin url command from the uploader."
+            } else save(command)
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { save(null) }
+        saveImage.setOnClickListener {
             if (WebsiteWardrobe.skin(account) == null && account.skinPath?.let(::File)?.isFile != true) {
                 message("Choose a skin for this profile first.")
                 return@setOnClickListener
@@ -91,7 +138,7 @@ class ServerSkinActivity : ComponentActivity() {
                 message("A document picker is required to save the PNG.")
             }
         }
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+        uploader.setOnClickListener {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://skinsrestorer.net/upload")))
             } catch (_: ActivityNotFoundException) {
@@ -102,6 +149,7 @@ class ServerSkinActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("profile", selectedProfile)
+        if (::commandInput.isInitialized) outState.putString("command_draft", commandInput.text.toString())
         super.onSaveInstanceState(outState)
     }
 
