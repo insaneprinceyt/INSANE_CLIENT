@@ -36,11 +36,16 @@ jobs:
       - name: Set up the Android Red build tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
-      - name: Build Android Red
-        run: bash gradlew :Hyper_Launcher_v3:assembleFullRelease -PredRelease=true --max-workers=3 --console=plain
-      - name: Verify bundled Fabric helpers
+      - name: Build Android Red app bundle
+        run: bash gradlew :Hyper_Launcher_v3:bundleFullRelease -PredRelease=true --max-workers=2 --no-parallel --stacktrace --console=plain
+      - name: Generate a universal APK and verify both bundled Fabric helpers
         run: |
-          apk=$(find Hyper_Launcher_v3/build/outputs/apk/full/release -name '*.apk' -print -quit)
+          tool="$RUNNER_TEMP/bundletool.jar"
+          curl --fail --location --silent --show-error 'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' --output "$tool"
+          echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  '"$tool" | sha256sum --check
+          bundle=$(find Hyper_Launcher_v3/build/outputs/bundle -name '*.aab' -print -quit)
+          java -Xmx2g -jar "$tool" build-apks --bundle="$bundle" --output="$RUNNER_TEMP/red.apks" --mode=universal
+          unzip -p "$RUNNER_TEMP/red.apks" universal.apk > "$RUNNER_TEMP/red.apk"
           for target in 1.21.11 26.1.1; do
-            unzip -p "$apk" "assets/server-skin/$target.jar" | cmp - "Hyper_Launcher_v3/src/main/assets/server-skin/$target.jar"
+            unzip -p "$RUNNER_TEMP/red.apk" "assets/server-skin/$target.jar" | cmp - "Hyper_Launcher_v3/src/main/assets/server-skin/$target.jar"
           done
