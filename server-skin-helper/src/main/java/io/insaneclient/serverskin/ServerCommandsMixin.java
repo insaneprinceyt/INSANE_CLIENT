@@ -21,7 +21,9 @@ abstract class ServerCommandsMixin {
         if (client.getConnection() != connection || client.getCurrentServer() == null || client.hasSingleplayerServer()) return;
 
         CommandNode<?> skin = connection.getCommands().getRoot().getChild("skin");
-        String command = insaneclient_skin.onCommands(System.getProperty(JoinSkinCommand.PROPERTY),
+        String configured = System.getProperty(JoinSkinCommand.PROPERTY);
+        if (configured == null) configured = JoinSkinCommand.fromPreset(System.getProperty("insaneclient.serverSkinPreset"));
+        String command = insaneclient_skin.onCommands(configured,
                 skin != null && skin.getChild("url") != null);
         if (command != null) connection.sendCommand(command);
     }

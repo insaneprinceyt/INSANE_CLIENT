@@ -23,6 +23,16 @@ public final class JoinSkinCommand {
         return "skin url \"" + url + "\"" + (model == null ? "" : " " + model);
     }
 
+    /** Compact value for launchers whose JVM argument field splits at spaces. */
+    public static String fromPreset(String preset) {
+        if (preset == null || preset.length() > 240) return null;
+        int split = preset.indexOf(',');
+        if (split < 0) return null;
+        String model = preset.substring(0, split);
+        if (!model.equals("slim") && !model.equals("classic")) return null;
+        return normalize("skin url \"" + preset.substring(split + 1) + "\" " + model);
+    }
+
     public String onCommands(String configured, boolean serverOffersSkinUrl) {
         if (sent || !serverOffersSkinUrl) return null;
         String command = normalize(configured);

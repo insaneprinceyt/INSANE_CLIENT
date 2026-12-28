@@ -4,6 +4,9 @@ public class JoinSkinCommandTest {
     public static void main(String[] args) {
         String input = "/skin url \"https://minesk.in/abc123\" slim";
         String expected = input.substring(1);
+        check(expected.equals(JoinSkinCommand.fromPreset("slim,https://minesk.in/abc123")));
+        check(JoinSkinCommand.fromPreset("slim,https://minesk.in/abc123\" target") == null);
+        check(JoinSkinCommand.fromPreset("other,https://minesk.in/abc123") == null);
         JoinSkinCommand first = new JoinSkinCommand();
         check(first.onCommands(input, false) == null);
         check(expected.equals(first.onCommands(input, true)));
