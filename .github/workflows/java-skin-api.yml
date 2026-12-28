@@ -20,10 +20,10 @@ jobs:
       - working-directory: website
         run: |
           npm ci
+          npm run build
           node scripts/test-java-skin.mjs
           node scripts/test-wardrobe.mjs
           node scripts/test-skin-gallery.mjs
-          npm run build
       - name: Exercise Android lookup, fallback and texture restrictions
         run: |
           bash gradlew --version
@@ -31,3 +31,19 @@ jobs:
           test -n "$gson"
           kotlinc -classpath "$gson" Hyper_Launcher_v3/src/main/java/com/ashmeet/hyperlauncher/skin/JavaUsernameSkin.kt scripts/tests/JavaUsernameSkinTest.kt -include-runtime -d "$RUNNER_TEMP/username.jar"
           java -cp "$RUNNER_TEMP/username.jar:$gson" JavaUsernameSkinTestKt
+      - name: Check an official public profile through the built Worker
+        working-directory: website
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import worker from './dist/server/index.js';
+          const origin = 'https://insane.insanehost.qzz.io';
+          const request = path => new Request(origin + path);
+          const reply = await worker.fetch(request('/api/skins/java/Notch'), {});
+          if (!reply.ok) throw Error('Official lookup HTTP ' + reply.status);
+          const data = await reply.json();
+          if (data.username !== 'Notch' || data.command !== '/skin set Notch') throw Error('Unexpected profile');
+          const image = await worker.fetch(request(data.skinUrl), {});
+          if (!image.ok || image.headers.get('Content-Type') !== 'image/png') throw Error('Invalid texture response');
+          console.log('Verified public Java name and PNG through the built API.');
+          JS
