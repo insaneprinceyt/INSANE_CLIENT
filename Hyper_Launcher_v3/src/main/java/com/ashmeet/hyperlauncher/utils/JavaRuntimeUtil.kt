@@ -5,7 +5,6 @@ import android.util.Log
 import com.ashmeet.hyperlauncher.utils.Architecture.archAsString
 import com.ashmeet.hyperlauncher.tracker.TrackerLayout
 import net.ashmeet.hyperlauncher.R
-import com.ashmeet.hyperbackend.JVersionList
 import com.ashmeet.hyperbackend.instances.Instances
 import com.ashmeet.hyperlauncher.runtime.RuntimeUtils
 import com.ashmeet.hyperlauncher.runtime.Runtime
@@ -140,16 +139,12 @@ object JavaRuntimeUtil {
 
     @JvmStatic
     @Throws(IOException::class, RuntimeSelectionException::class)
-    fun installNewJreIfNeeded(assetManager: AssetManager, versionInfo: JVersionList.Version) {
-        if (versionInfo.javaVersion == null || versionInfo.javaVersion.component?.equals("jre-legacy", ignoreCase = true) == true) return
-
-        val gameRequiredVersion = versionInfo.javaVersion.majorVersion
-
+    fun installNewJreIfNeeded(assetManager: AssetManager, gameRequiredVersion: Int) {
+        // Java 8 is installed from the APK during launcher initialization.
+        if (gameRequiredVersion <= 8) return
         val instance = Instances.loadSelectedInstance()
-        val profileRuntime = HyperUtils.getSelectedRuntime(instance) ?: return
-        val runtime = RuntimeUtils.read(profileRuntime)
-
-        if (runtime.javaVersion >= gameRequiredVersion) {
+        val runtime = HyperUtils.getSelectedRuntime(instance)?.let(RuntimeUtils::read)
+        if (runtime != null && runtime.javaVersion >= gameRequiredVersion) {
             val internalRuntime = getInternalRuntime(runtime)
             if (internalRuntime != null) {
                 checkInternalRuntime(assetManager, internalRuntime)
@@ -160,38 +155,15 @@ object JavaRuntimeUtil {
         val nearestInstalledRuntime = getNearestInstalledRuntime(gameRequiredVersion)
         val nearestInternalRuntime = getNearestInternalRuntime(gameRequiredVersion)
 
-        val selectedRankedRuntime = MathUtils.objectMin(
-            nearestInternalRuntime, nearestInstalledRuntime
-        ) { it?.rank ?: Int.MAX_VALUE }
-
-        if (selectedRankedRuntime == null) {
-            throw RuntimeSelectionException(RuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, gameRequiredVersion)
+        // On an equal match, use the installed runtime, including an imported JRE.
+        if (nearestInstalledRuntime != null &&
+            (nearestInternalRuntime == null || nearestInstalledRuntime.rank <= nearestInternalRuntime.rank)) {
+            getInternalRuntime(nearestInstalledRuntime.value)?.let { checkInternalRuntime(assetManager, it) }
+            return
         }
-
-        val selected = selectedRankedRuntime.value
-        val appropriateRuntime: String
-        val internalRuntime: InternalRuntime?
-
-        when (selected) {
-            is Runtime -> {
-                appropriateRuntime = selected.name
-                internalRuntime = getInternalRuntime(selected)
-            }
-            is InternalRuntime -> {
-                internalRuntime = selected
-                appropriateRuntime = internalRuntime.runtimeName
-            }
-            else -> {
-                throw RuntimeException("Unexpected type of selected: " + selected.javaClass.name)
-            }
-        }
-
-        if (internalRuntime != null) {
-            checkInternalRuntime(assetManager, internalRuntime)
-        }
-
-        instance.selectedRuntime = appropriateRuntime
-        instance.write()
+        val candidate = nearestInternalRuntime?.value
+            ?: throw RuntimeSelectionException(RuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, gameRequiredVersion)
+        checkInternalRuntime(assetManager, candidate)
     }
 
     private enum class InternalRuntime(val majorVersion: Int, val runtimeName: String, val path: String) {

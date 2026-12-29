@@ -31,7 +31,7 @@ class RuntimeSelectionException(
         }
         builder.setMessage(activity.getString(msgString, mRuntimeVersion))
         builder.setPositiveButton(android.R.string.ok) { _, _ -> }
-        if (mRuntimeState == RUNTIME_STATE_INSTALLATION_FAILED || cause != null) {
+        if (cause != null) {
             builder.setNegativeButton(R.string.error_show_more) { _, _ ->
                 HyperUtils.showError(activity, R.string.runtime_error_title, cause!!, activity is ShowErrorActivity)
             }

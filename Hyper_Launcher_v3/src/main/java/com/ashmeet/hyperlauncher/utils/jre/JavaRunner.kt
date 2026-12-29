@@ -77,11 +77,11 @@ object JavaRunner {
         return cacioClasspath
     }
 
-    private fun getJavaArgs(runtimeHome: String, userArguments: MutableList<String>): MutableList<String> {
+    private fun getJavaArgs(runtimeHome: String, userArguments: MutableList<String>, heapLimitMiB: Int): MutableList<String> {
         val resolvFile = File(HyperUtils.DIR_DATA, "resolv.conf").absolutePath
 
-        userArguments.add(0, "-Xms" + LauncherPreferences.PREF_RAM_ALLOCATION + "M")
-        userArguments.add(0, "-Xmx" + LauncherPreferences.PREF_RAM_ALLOCATION + "M")
+        userArguments.add(0, "-Xms" + LaunchHeap.initial(heapLimitMiB) + "M")
+        userArguments.add(0, "-Xmx" + heapLimitMiB + "M")
 
         val overridableArguments = arrayListOf(
             "-Djava.home=$runtimeHome",
@@ -231,7 +231,8 @@ object JavaRunner {
         vmArgs: MutableList<String>,
         classpathEntries: List<String>,
         mainClass: String?,
-        applicationArgs: List<String>
+        applicationArgs: List<String>,
+        heapLimitMiB: Int = LauncherPreferences.PREF_RAM_ALLOCATION
     ) {
         val runtimeHomeDir = RuntimeUtils.getRuntimeHome(runtime.name)
         val vmPath = findVmPath(runtimeHomeDir, runtime.arch)
@@ -240,7 +241,7 @@ object JavaRunner {
         var hasJavaAgent = preprocessUserArgs(vmArgs)
         val runtimeArgs = ArrayList<String>()
         if (getCacioJavaArgs(runtimeArgs, runtime.javaVersion == 8)) hasJavaAgent = true
-        runtimeArgs.addAll(getJavaArgs(runtimeHomeDir.absolutePath, vmArgs))
+        runtimeArgs.addAll(getJavaArgs(runtimeHomeDir.absolutePath, vmArgs, heapLimitMiB))
 
         Log.i("JavaRunner", "Native lib dir: " + HyperUtils.NATIVE_LIB_DIR)
         Log.i("JavaRunner", "Final JVM args: $runtimeArgs")

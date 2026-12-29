@@ -28,7 +28,6 @@ import com.ashmeet.hyperlauncher.runtime.RuntimeUtils
 import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreferences
 import com.ashmeet.hyperlauncher.skin.SkinManager
 import com.ashmeet.hyperlauncher.skin.ServerSkinSettings
-import com.ashmeet.hyperlauncher.utils.Architecture
 import com.ashmeet.hyperlauncher.utils.DateUtils
 import com.ashmeet.hyperlauncher.utils.DiscordRpcManager
 import com.ashmeet.hyperlauncher.utils.HyperUtils
@@ -151,7 +150,12 @@ object GameRunner {
         }
         var freeDeviceMemory = HyperUtils.getFreeDeviceMemory(activity)
         val localeString: Int
-        val freeAddressSpace = if (Architecture.is32BitsDevice()) HyperUtils.getMaxContinuousAddressSpaceSize() else -1
+        val freeAddressSpace = if (!android.os.Process.is64Bit()) HyperUtils.getMaxContinuousAddressSpaceSize() else -1
+        val heapLimitMiB = LaunchHeap.maximum(
+            LauncherPreferences.PREF_RAM_ALLOCATION,
+            LauncherPreferences.DEFAULT_PREF?.contains("allocation") != true,
+            freeDeviceMemory, freeAddressSpace
+        )
         Log.i("MemStat", "Free RAM: $freeDeviceMemory Addressable: $freeAddressSpace")
         val showAddressMemoryWarning = freeDeviceMemory > freeAddressSpace && freeAddressSpace != -1
         if (showAddressMemoryWarning) {
@@ -161,10 +165,10 @@ object GameRunner {
             localeString = R.string.memory_warning_msg
         }
 
-        if (LauncherPreferences.PREF_RAM_ALLOCATION > freeDeviceMemory && (showAddressMemoryWarning || LauncherPreferences.PREF_SHOW_MEMORY_WARNING_DIALOG)) {
+        if (heapLimitMiB > freeDeviceMemory && (showAddressMemoryWarning || LauncherPreferences.PREF_SHOW_MEMORY_WARNING_DIALOG)) {
             val finalDeviceMemory = freeDeviceMemory
             val dialogCreator = LifecycleAwareAlertDialog.DialogCreator { _, builder ->
-                builder.setMessage(activity.getString(localeString, finalDeviceMemory, LauncherPreferences.PREF_RAM_ALLOCATION))
+                builder.setMessage(activity.getString(localeString, finalDeviceMemory, heapLimitMiB))
                     .setPositiveButton(android.R.string.ok) { _, _ -> }
 
                 if (!showAddressMemoryWarning) {
@@ -229,8 +233,7 @@ object GameRunner {
             if (showDialog(activity, R.string.ltw_4x_msaa_warning_msg)) return
         }
 
-        var requiredJavaVersion = 8
-        if (versionInfo.javaVersion != null) requiredJavaVersion = versionInfo.javaVersion.majorVersion
+        val requiredJavaVersion = versionInfo.requiredJavaMajor()
 
         val runtime = RuntimeUtils.forceReread(pickRuntime(instance, requiredJavaVersion))
 
@@ -317,7 +320,7 @@ object GameRunner {
         activity.runOnUiThread {
             Toast.makeText(
                 activity,
-                activity.getString(R.string.autoram_info_msg, LauncherPreferences.PREF_RAM_ALLOCATION),
+                activity.getString(R.string.autoram_info_msg, heapLimitMiB),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -342,7 +345,7 @@ object GameRunner {
 
         try {
             JavaRunner.nativeSetupExit(activity)
-            JavaRunner.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs)
+            JavaRunner.startJvm(runtime, javaArgList, launchClassPath, mainClass, launchArgs, heapLimitMiB)
         } catch (e: VMLoadException) {
             val dialogCreator = LifecycleAwareAlertDialog.DialogCreator { _, builder ->
                 builder.setMessage(e.toString(activity)).setPositiveButton(android.R.string.ok) { _, _ -> }
@@ -630,18 +633,9 @@ object GameRunner {
 
     @JvmStatic
     fun pickRuntime(instance: Instance, targetJavaVersion: Int): String {
-        var runtime = HyperUtils.getSelectedRuntime(instance)
-        val profileRuntime = instance.selectedRuntime
-        val pickedRuntime = if (runtime != null) RuntimeUtils.read(runtime) else null
-        if (runtime == null || pickedRuntime == null || pickedRuntime.javaVersion == 0 || pickedRuntime.javaVersion < targetJavaVersion) {
-            val preferredRuntime = RuntimeUtils.getNearestJreName(targetJavaVersion)
-                ?: throw RuntimeException("Failed to autopick runtime!")
-            if (profileRuntime != null) {
-                instance.selectedRuntime = preferredRuntime
-                instance.maybeWrite()
-            }
-            runtime = preferredRuntime
-        }
-        return runtime
+        val selected = HyperUtils.getSelectedRuntime(instance)
+        if (selected != null && RuntimeUtils.read(selected).javaVersion >= targetJavaVersion) return selected
+        return RuntimeUtils.getNearestJreName(targetJavaVersion)
+            ?: throw RuntimeSelectionException(RuntimeSelectionException.RUNTIME_STATE_SELECTION_FAILED, targetJavaVersion)
     }
 }

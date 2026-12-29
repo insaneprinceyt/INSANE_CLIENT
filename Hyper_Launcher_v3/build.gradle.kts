@@ -191,6 +191,11 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
+    androidResources {
+        // No supported Android ABI uses the 32-bit x86 Java runtime.
+        ignoreAssetsPatterns.add("bin-x86.tar.xz")
+    }
+
     bundle {
         language {
             @Suppress("UnstableApiUsage")

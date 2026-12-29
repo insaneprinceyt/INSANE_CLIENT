@@ -112,7 +112,8 @@ public class HyperDownloader extends Downloader {
 
         mVersionName = versionName;
 
-        downloadAndProcessMetadata(assetManager, verInfo, versionName);
+        int requiredJava = downloadAndProcessMetadata(verInfo, versionName, new LinkedHashSet<>());
+        if (assetManager != null) JavaRuntimeUtil.installNewJreIfNeeded(assetManager, requiredJava);
 
         int downloadLibCount = mAllLibraries.size();
         mClassPath = new LinkedHashSet<>(downloadLibCount);
@@ -210,7 +211,7 @@ public class HyperDownloader extends Downloader {
             DownloadMirror.downloadFileMirrored(DownloadMirror.DOWNLOAD_CLASS_METADATA, assetIndex.url, targetFile);
             return null;
         });
-        return HyperUtils.GLOBAL_GSON.fromJson(HyperUtils.read(targetFile), JAssets.class);
+        return JSONUtils.readFromFile(targetFile, JAssets.class);
     }
 
     private ClientInfo getClientInfo(JVersionList.Version verInfo) {
@@ -220,7 +221,8 @@ public class HyperDownloader extends Downloader {
     }
 
 
-    private void downloadAndProcessMetadata(AssetManager assetManager, JVersionList.Version verInfo, String versionName) throws IOException, MirrorTamperedException, RuntimeSelectionException, JsonParseException {
+    private int downloadAndProcessMetadata(JVersionList.Version verInfo, String versionName, Set<String> visited) throws IOException, MirrorTamperedException, RuntimeSelectionException, JsonParseException {
+        if (!visited.add(versionName)) throw new IOException("Circular version inheritance at " + versionName);
         File versionJsonFile;
         if(verInfo != null) versionJsonFile = downloadGameJson(verInfo);
         else versionJsonFile = createGameJsonPath(versionName);
@@ -231,13 +233,11 @@ public class HyperDownloader extends Downloader {
             throw new IOException("Unable to read Version JSON for version " + versionName);
         }
 
-        if(assetManager != null)
-            JavaRuntimeUtil.installNewJreIfNeeded(assetManager, verInfo);
-
-        if(HyperUtils.isValidString(verInfo.inheritsFrom)) {
+        int requiredJava = verInfo.requiredJavaMajor();
+        if(HyperUtils.isValidString(verInfo.inheritsFrom) && !versionName.equals(verInfo.inheritsFrom)) {
             JVersionList.Version inheritedVersion = HyperExtras.getListedVersion(verInfo.inheritsFrom);
 
-            downloadAndProcessMetadata(assetManager, inheritedVersion, verInfo.inheritsFrom);
+            requiredJava = Math.max(requiredJava, downloadAndProcessMetadata(inheritedVersion, verInfo.inheritsFrom, visited));
         }
 
         JAssets assets = downloadAssetsIndex(verInfo);
@@ -249,6 +249,7 @@ public class HyperDownloader extends Downloader {
         if(verInfo.libraries != null) scheduleLibraryDownloads(verInfo.libraries);
 
         if(verInfo.logging != null) scheduleLoggingAssetDownloadIfNeeded(verInfo.logging);
+        return requiredJava;
     }
 
     private void growDownloadList(int addedElementCount) {

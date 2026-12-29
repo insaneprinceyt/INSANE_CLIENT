@@ -95,6 +95,7 @@ import net.ashmeet.hyperlauncher.R
 import org.apache.commons.codec.binary.Hex
 import org.apache.commons.io.IOUtils
 import java.io.BufferedInputStream
+import com.ashmeet.hyperbackend.utils.JSONUtils
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -699,17 +700,19 @@ object HyperUtils {
 
     @JvmStatic
     @Suppress("unchecked_cast", "rawtypes")
-    fun getVersionInfo(versionName: String, skipInheriting: Boolean): JVersionList.Version {
+    fun getVersionInfo(versionName: String, skipInheriting: Boolean): JVersionList.Version =
+        readVersionInfo(versionName, skipInheriting, mutableSetOf())
+
+    private fun readVersionInfo(versionName: String, skipInheriting: Boolean, visited: MutableSet<String>): JVersionList.Version {
+        require(visited.add(versionName)) { "Circular version inheritance at $versionName" }
         return try {
-            var customVer = GLOBAL_GSON.fromJson(read("$DIR_HOME_VERSION/$versionName/$versionName.json"), JVersionList.Version::class.java)
+            var customVer = JSONUtils.readFromFile(File(DIR_HOME_VERSION, "$versionName/$versionName.json"), JVersionList.Version::class.java)
             if (skipInheriting || customVer.inheritsFrom == null || customVer.inheritsFrom == customVer.id) {
-                preProcessLibraries(customVer.libraries)
+                preProcessLibraries(customVer.libraries ?: emptyArray())
             } else {
-                val inheritsVer: JVersionList.Version
-                try {
-                    inheritsVer = GLOBAL_GSON.fromJson(read("$DIR_HOME_VERSION/${customVer.inheritsFrom}/${customVer.inheritsFrom}.json"), JVersionList.Version::class.java)
-                } catch (e: IOException) {
-                    throw RuntimeException("Can't find the source version for $versionName (req version=${customVer.inheritsFrom})", e)
+                val inheritsVer = readVersionInfo(customVer.inheritsFrom, false, visited)
+                if (customVer.requiredJavaMajor() > inheritsVer.requiredJavaMajor()) {
+                    inheritsVer.javaVersion = customVer.javaVersion
                 }
 
                 insertSafety(
@@ -719,13 +722,13 @@ object HyperUtils {
                     "releaseTime", "time", "type"
                 )
 
-                val inheritLibraryList = ArrayList(inheritsVer.libraries.toList())
+                val inheritLibraryList = ArrayList(inheritsVer.libraries.orEmpty().toList())
                 val iterator = inheritLibraryList.iterator()
                 while (iterator.hasNext()) {
                     val inheritLibrary = iterator.next()
                     val inheritLibName = inheritLibrary.name.substring(0, inheritLibrary.name.lastIndexOf(":"))
 
-                    for (library in customVer.libraries) {
+                    for (library in customVer.libraries.orEmpty()) {
                         val libName = library.name.substring(0, library.name.lastIndexOf(":"))
                         if (libName == inheritLibName) {
                             Log.d(
@@ -739,7 +742,7 @@ object HyperUtils {
                     }
                 }
 
-                inheritLibraryList.addAll(customVer.libraries.toList())
+                inheritLibraryList.addAll(customVer.libraries.orEmpty().toList())
                 inheritsVer.libraries = inheritLibraryList.toTypedArray()
                 preProcessLibraries(inheritsVer.libraries)
 
@@ -828,12 +831,13 @@ object HyperUtils {
     fun getSelectedRuntime(instance: Instance): String? {
         var runtime = LauncherPreferences.PREF_DEFAULT_RUNTIME
         val profileRuntime = instance.selectedRuntime
+        if (profileRuntime == "auto") return null
         if (profileRuntime != null) {
             if (RuntimeUtils.forceReread(profileRuntime).versionString != null) {
                 runtime = profileRuntime
             }
         }
-        return runtime
+        return runtime?.takeUnless { it.isEmpty() || it == "auto" }
     }
 
     @JvmStatic

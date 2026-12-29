@@ -52,33 +52,32 @@ public class Downloader {
         mDownloadedFileCounter.set(0);
         mDownloadedSizeCounter.set(0);
         mDownloadService = Executors.newFixedThreadPool(3);
-        int verifyThreads = Math.max(2, Runtime.getRuntime().availableProcessors() - 2);
+        int verifyThreads = Math.max(1, Math.min(3, Runtime.getRuntime().availableProcessors() - 1));
         mVerifyService = Executors.newFixedThreadPool(verifyThreads, r -> {
             Thread thread = new Thread(r);
-            thread.setPriority(10);
+            thread.setPriority(Thread.NORM_PRIORITY);
             thread.setName("verify thread");
             return thread;
         });
-        long currentTotalSize = 0;
-        int totalCount = metadata.size();
-        boolean sizeCounter = mUseSizeProgress.get();
-        for(TaskMetadata element : metadata) {
-            currentTotalSize += element.size;
-            mVerifyService.submit(new CheckFileOnDiskTask(element, this));
-        }
-        double totalMegabytes = currentTotalSize / ONE_MEGABYTE;
-        while(mDownloadedFileCounter.get() < totalCount) {
-            IOException exception = mThreadException.get();
-            if(exception != null) throw exception;
-            if(sizeCounter) reportSizeProgress(totalMegabytes);
-            else reportCountProgress(R.string.newerdl_downloading_files_count, totalCount);
-            Thread.sleep(250);
-        }
-        mDownloadService.shutdown();
-        mVerifyService.shutdown();
-        if(!mDownloadService.awaitTermination(100, TimeUnit.MILLISECONDS) ||
-                !mVerifyService.awaitTermination(100, TimeUnit.MILLISECONDS)) {
-            throw new RuntimeException("BUG! The file counter is wrong. Maybe. Send this to artDev.");
+        try {
+            long currentTotalSize = 0;
+            int totalCount = metadata.size();
+            boolean sizeCounter = mUseSizeProgress.get();
+            for(TaskMetadata element : metadata) {
+                currentTotalSize += element.size;
+                mVerifyService.submit(new CheckFileOnDiskTask(element, this));
+            }
+            double totalMegabytes = currentTotalSize / ONE_MEGABYTE;
+            while(mDownloadedFileCounter.get() < totalCount) {
+                IOException exception = mThreadException.get();
+                if(exception != null) throw exception;
+                if(sizeCounter) reportSizeProgress(totalMegabytes);
+                else reportCountProgress(R.string.newerdl_downloading_files_count, totalCount);
+                Thread.sleep(250);
+            }
+        } finally {
+            mVerifyService.shutdownNow();
+            mDownloadService.shutdownNow();
         }
     }
 

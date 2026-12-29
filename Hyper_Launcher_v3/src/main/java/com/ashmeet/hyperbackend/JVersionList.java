@@ -34,6 +34,11 @@ public class JVersionList {
         public String releaseTime;
         public String time;
         public String type;
+
+        public int requiredJavaMajor() {
+            if (javaVersion == null) return 8;
+            return Math.max(8, javaVersion.majorVersion > 0 ? javaVersion.majorVersion : javaVersion.version);
+        }
     }
     @Keep
     public static class JavaVersionInfo {
