@@ -21,9 +21,15 @@ jobs:
         run: |
           npm ci
           npm run build
+          node scripts/test-mineskin.mjs
           node scripts/test-java-skin.mjs
           node scripts/test-wardrobe.mjs
           node scripts/test-skin-gallery.mjs
+      - name: Verify MineSkin browsing in a phone-size Chromium viewport
+        working-directory: website
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gallery-browser" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/gallery-browser/node_modules" node scripts/test-mineskin-browser.mjs
       - name: Exercise Android lookup, fallback and texture restrictions
         run: |
           bash gradlew --version
@@ -46,4 +52,21 @@ jobs:
           const image = await worker.fetch(request(data.skinUrl), {});
           if (!image.ok || image.headers.get('Content-Type') !== 'image/png') throw Error('Invalid texture response');
           console.log('Verified public Java name and PNG through the built API.');
+          JS
+      - name: Verify live public MineSkin pagination and skin image
+        continue-on-error: true
+        working-directory: website
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import worker from './dist/server/index.js';
+          const get=path=>worker.fetch(new Request('https://gallery.test'+path),{});
+          const one=await get('/api/skins/mineskin');
+          assert.equal(one.status,200); const page=await one.json(); assert.ok(page.skins.length && page.next);
+          const two=await get('/api/skins/mineskin?after='+page.next);
+          assert.equal(two.status,200); const next=await two.json();
+          assert.ok(next.skins.some(s=>!page.skins.some(x=>x.id===s.id)));
+          const image=await get(page.skins[0].textureUrl);
+          assert.equal(image.status,200); assert.equal(image.headers.get('content-type'),'image/png');
+          console.log('Verified two live MineSkin pages and one wearable skin texture.');
           JS

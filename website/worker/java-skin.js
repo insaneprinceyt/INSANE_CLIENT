@@ -7,7 +7,12 @@ const headers = (ttl) => ({'Cache-Control': ttl ? 'public, max-age='+ttl : 'no-s
 class LookupError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
-async function upstream(url, limit, fetcher) {
+export function validateSkinPng(png) {
+  const view = new DataView(png.buffer,png.byteOffset,png.byteLength);
+  if (png.length < 24 || !pngSignature.every((n,i)=>png[i]===n) || view.getUint32(12)!==0x49484452 ||
+          view.getUint32(16)!==64 || ![32,64].includes(view.getUint32(20))) throw new Error('Invalid texture PNG');
+}
+export async function upstream(url, limit, fetcher) {
   const response = await fetcher(url, {redirect:'error', signal:AbortSignal.timeout(8000),
     cf:{cacheEverything:true, cacheTtlByStatus:{'200-299':300,'404':45,'429':0,'500-599':0}}});
   if (response.status === 404 || response.status === 204) throw new LookupError(404,'Java profile or skin not found.');
@@ -48,9 +53,7 @@ export async function javaSkin(request, fetcher = fetch) {
     const textureUrl = 'https://textures.minecraft.net/texture/'+hash;
     if (file) {
       const png = await upstream(textureUrl,131072,fetcher);
-      const view = new DataView(png.buffer,png.byteOffset,png.byteLength);
-      if (png.length < 24 || !pngSignature.every((n,i)=>png[i]===n) || view.getUint32(12)!==0x49484452 ||
-          view.getUint32(16)!==64 || ![32,64].includes(view.getUint32(20))) throw new Error('Invalid texture PNG');
+      validateSkinPng(png);
       response = new Response(png,{headers:{...headers(300),'Content-Type':'image/png'}});
     } else {
       response = Response.json({username:profile.name,model:skin.metadata?.model==='slim'?'slim':'classic',

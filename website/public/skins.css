@@ -38,3 +38,10 @@ dialog::backdrop{background:#080608ba}.stage img{max-height:36dvh;width:100%;hei
 @media(max-width:700px){header nav{font-size:.9rem}.intro{grid-template-columns:1fr;gap:1rem}.wardrobe{padding:.85rem 1rem}.wardrobe p{margin-bottom:.45rem}.library-heading{align-items:center}.filters{margin-top:.85rem;gap:.33rem}.filters button{padding:.48rem .7rem}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:455px){header{min-height:3.7rem}.brand{font-size:1.13rem}.brand img{width:1.75rem}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.search input{width:10.7rem}.search{font-size:.83rem}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+
+.mine-face{display:inline-block;position:relative;overflow:hidden;aspect-ratio:1;width:55%;max-width:7rem;image-rendering:pixelated}
+.mine-face img{position:absolute;max-width:none;max-height:none;width:800%;height:auto;left:-100%;top:-100%;image-rendering:pixelated}
+.mine-face img+img{left:-500%}
+#mine-grid .swatch{height:clamp(8.2rem,15vw,11rem)}
+#mine-portrait{display:grid;width:100%;height:14rem;place-items:center}
+#mine-portrait .mine-face{width:8rem;max-width:100%}

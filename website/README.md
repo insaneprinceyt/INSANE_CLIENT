@@ -40,3 +40,7 @@ Android Red's Add account screen opens `/launcher-login` with a device-generated
 ## Public Java skin lookup
 
 `GET /api/skins/java/{username}` returns the canonical Java username, classic or slim model, same-origin PNG path, Minecraft texture URL and self-skin command. Append `/skin.png` for a 64×64 or legacy 64×32 PNG. Read access is public. Saving a looked-up skin to a wardrobe uses the existing Google sign-in. Invalid names return 400, missing skins 404, upstream rate limits 429 and upstream failures 502 or 504.
+
+## MineSkin gallery
+
+The wardrobe opens on MineSkin’s public v2 catalog. Pages are fetched on demand. Switch to **INSANE collection** for the bundled skins. Select a public skin and use **Use skin** to save it to the signed-in wardrobe. `GET /api/skins/mineskin` accepts an optional name `filter` and an opaque `after` cursor. Results include a same-origin PNG path and the next cursor. This read-only integration does not require a MineSkin account or generation key.
