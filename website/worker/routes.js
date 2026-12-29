@@ -4,7 +4,32 @@ import {javaSkin} from './java-skin.js';
 import {wardrobe} from './wardrobe.js';
 // Large release files stay in R2 and are streamed directly to the browser.
 async function download(request, env, release) {
-  const meta = await env.BUCKET.head(release.key);
+  let meta = await env.BUCKET.head(release.key);
+  if (!meta && release.github) {
+    const fallback = () => new Response(null, {status: 302, headers: {Location: release.github, 'Cache-Control': 'no-store'}});
+    if (request.method === 'HEAD') return fallback();
+    try {
+      // R2 checks the expected SHA-256 before it commits the first public copy.
+      const source = await fetch(release.github, {headers: {'Accept-Encoding': 'identity', 'User-Agent':'INSANE-CLIENT-Release-Mirror'}});
+      if (source.status !== 200 || !source.body) return fallback();
+      const size = source.headers.get('Content-Length');
+      if (size !== null && Number(size) !== release.size) {
+        await source.body.cancel();
+        return fallback();
+      }
+      const {readable, writable} = new FixedLengthStream(release.size);
+      const [, stored] = await Promise.all([
+        source.body.pipeTo(writable),
+        env.BUCKET.put(release.key, readable, {
+          sha256: release.sha256, customMetadata: {sha256: release.sha256},
+          httpMetadata: {contentType: release.type}
+        })
+      ]);
+      meta = stored;
+    } catch {
+      return fallback();
+    }
+  }
   if (!meta || meta.size !== release.size || meta.customMetadata?.sha256 !== release.sha256) {
     return new Response('The download is being prepared. Please try again shortly.', {status: 503, headers: {'Retry-After': '30'}});
   }

@@ -19,7 +19,7 @@ The desktop files stay on GitHub; the Android APK/source routes and R2 objects r
 
 ## Android downloads
 
-The public `/android` page provides the signed Android development APK and corresponding source. Release binaries are held in the Sites-provisioned R2 `BUCKET` binding; they are streamed to the browser with attachment headers and byte-range support. See `worker/releases.json` for exact filenames, sizes and SHA-256 digests. Device and gameplay testing remain unverified, as described in the included build report.
+The public `/android` page links to the signed Red APK at `/download/insane-client-red.apk`. The first download copies the versioned GitHub Release asset to R2 with its expected SHA-256. Subsequent downloads stream from R2 with byte-range support. `worker/releases.json` and `public/red-update.json` describe the same published APK.
 
 ## Skin wardrobe
 
@@ -39,7 +39,7 @@ Android Red's Add account screen opens `/launcher-login` with a device-generated
 
 ## Public Java skin lookup
 
-`GET /api/skins/java/{username}` returns the canonical Java username, classic or slim model, same-origin PNG path, Minecraft texture URL and self-skin command. Append `/skin.png` for a 64×64 or legacy 64×32 PNG. Read access is public. Saving a looked-up skin to a wardrobe uses the existing Google sign-in. Invalid names return 400, missing skins 404, upstream rate limits 429 and upstream failures 502 or 504.
+`GET /api/skins/java/{username}` returns the canonical Java username, classic or slim model, same-origin PNG path, Minecraft texture URL and self-skin command. Append `/skin.png` for a 64×64 or legacy 64×32 PNG. If the official profile services are unavailable, the Worker looks up the public username through PlayerDB. Skin images come from the official Minecraft texture CDN. Read access is public. Saving a looked-up skin to a wardrobe uses the existing Google sign-in. Invalid names return 400, missing skins 404, upstream rate limits 429 and upstream failures 502 or 504.
 
 ## MineSkin gallery
 
