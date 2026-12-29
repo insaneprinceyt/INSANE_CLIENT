@@ -33,7 +33,7 @@ public class HashUtils {
         ByteBuffer buffer = HASH_BUFFER.get();
         try(SeekableByteChannel channel = Files.newByteChannel(p, StandardOpenOption.READ)) {
             while(true) {
-                buffer.rewind();
+                buffer.clear();
                 if(channel.read(buffer) == -1) break;
                 buffer.flip();
                 messageDigest.update(buffer);
