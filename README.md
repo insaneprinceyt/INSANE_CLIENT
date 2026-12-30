@@ -11,16 +11,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.13"><img src="https://img.shields.io/badge/version-2.2.13-55e5aa" alt="Version 2.2.13"></a>
+  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.14"><img src="https://img.shields.io/badge/version-2.2.14-55e5aa" alt="Version 2.2.14"></a>
   <img src="https://img.shields.io/badge/Android-8.1%2B-3DDC84?logo=android&logoColor=white" alt="Java launcher: Android 8.1 or newer">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0-blue" alt="LGPL-3.0 license"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/android-red-v2.2.13/INSANE-CLIENT-2.2.13-red-android.apk"><strong>Download Red APK</strong></a>
+  <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/android-red-v2.2.14/INSANE-CLIENT-2.2.14-red-android.apk"><strong>Download Red APK</strong></a>
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/desktop-v1.2.2"><strong>Desktop preview</strong></a>
   · <a href="https://insane.insanehost.qzz.io/android">Website</a>
-  · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.13">Release & checksums</a>
+  · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/releases/tag/android-red-v2.2.14">Release & checksums</a>
   · <a href="#build-from-source">Build from source</a>
   · <a href="https://github.com/insaneprinceyt/INSANE_CLIENT/issues">Report an issue</a>
   · <a href="https://discord.gg/kuKFvZFka">INSANE Discord</a>
@@ -36,7 +36,9 @@ Packages target **Windows x64, Linux x64, macOS Intel and Apple Silicon**. See t
 
 ## Android features
 
-Android **Red 2.2.13** supports **Accounts → Add account → Continue with Google**. Sign in through the browser and tap **Return to INSANE CLIENT** to create or select your local-play profile and sync its skin. Existing local profiles can still use **Website skin**. [Open the wardrobe](https://insane.insanehost.qzz.io/skins).
+Red 2.2.14 starts Minecraft with a smaller Java heap (256 MiB initial heap for a 2 GiB maximum). Automatic allocation considers available memory at launch. A manual maximum still applies. On **Auto**, Red resolves the Java requirement across the instance and its inherited game version, reuses installed runtimes where appropriate, and downloads a signed runtime when needed. Fresh game folders start with a 60 FPS cap and clouds off. The bundled INSANE preset retains its own Minecraft and Fabric requirements.
+
+Android **Red 2.2.14** supports **Accounts → Add account → Continue with Google**. Sign in through the browser and tap **Return to INSANE CLIENT** to create or select your local-play profile and sync its skin. Existing local profiles can still use **Website skin**. [Open the wardrobe](https://insane.insanehost.qzz.io/skins).
 
 Open **Accounts → Multiplayer skin** with a local profile. Enter a Java Edition username, check the skin preview, then choose **Save skin**. The launcher uses the public skin on the account avatar and sends `/skin set USERNAME` once on Fabric **1.21.11** or **26.1.1** when the server advertises `/skin set`. Other players can use any launcher if the server applies the skin. You can also paste an uploader-generated `/skin url` command. **Turn off** restores the previous launcher skin and disables future sends.
 
@@ -62,12 +64,12 @@ The dedicated Hyper Client option remains removed. **Fabric + INSANE CLIENT** is
 
 ## Install on Android
 
-1. Download [Red 2.2.13](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 through 2.2.12 (code 30) and installs alongside Classic. Keep Classic installed.
+1. Download [Red 2.2.14](https://insane.insanehost.qzz.io/android) and open the APK. It updates Red 2.2.5 through 2.2.13 (code 31) and installs alongside Classic. Keep Classic installed.
 2. Close Minecraft and select a matching destination instance in Red.
 3. Open the folder icon → **+ → Import Old Data → Choose folder**. In the Files sidebar choose Classic 2.2.4 and select the old instance under instances, shared_dir or .minecraft. If Classic is hidden, select an accessible backup.
 4. Wait for the copy count. Check Saves before playing. Existing names are skipped. Only import mods you trust. Accounts, inaccessible private data and deleted worlds cannot be imported.
 
-Red package `com.insaneclient.launcher.red` · release 2.2.13 · code 31. Physical device validation is pending.
+Red package `com.insaneclient.launcher.red` · release 2.2.14 · code 32. Physical device validation is pending.
 
 ### Device requirements
 
