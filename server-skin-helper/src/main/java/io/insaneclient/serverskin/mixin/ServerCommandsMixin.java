@@ -1,6 +1,7 @@
-package io.insaneclient.serverskin;
+package io.insaneclient.serverskin.mixin;
 
 import com.mojang.brigadier.tree.CommandNode;
+import io.insaneclient.serverskin.JoinSkinCommand;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket;

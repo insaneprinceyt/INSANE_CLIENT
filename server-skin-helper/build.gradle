@@ -8,7 +8,7 @@ subprojects {
     def gameVersion = obfuscated ? "1.21.11" : "26.1.1"
     apply plugin: obfuscated ? "net.fabricmc.fabric-loom-remap" : "net.fabricmc.fabric-loom"
     group = "io.insaneclient"
-    version = "1.1.0"
+    version = "1.1.1"
     base.archivesName.set("insane-server-skin-" + gameVersion)
     sourceSets.main.java.srcDirs = [rootProject.file("src/main/java"), rootProject.file("shared")]
     sourceSets.main.resources.srcDirs = [rootProject.file("src/main/resources")]
@@ -28,6 +28,7 @@ subprojects {
     }
     processResources {
         inputs.property "gameVersion", gameVersion
-        filesMatching("fabric.mod.json") { expand(gameVersion: gameVersion) }
+        inputs.property "helperVersion", project.version
+        filesMatching("fabric.mod.json") { expand(gameVersion: gameVersion, version: project.version) }
     }
 }

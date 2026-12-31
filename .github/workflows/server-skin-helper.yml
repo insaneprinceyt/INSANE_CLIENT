@@ -5,6 +5,7 @@ on:
       - 'server-skin-helper/**'
       - 'scripts/build_server_skin.sh'
       - 'scripts/tests/JoinSkinCommandTest.java'
+      - 'scripts/tests/check_skin_mixin_package.py'
       - '.github/workflows/server-skin-helper.yml'
 permissions:
   contents: read
