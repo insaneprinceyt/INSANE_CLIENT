@@ -22,6 +22,7 @@ public class InGUIEventProcessor extends TouchEventProcessor {
     private final TapDetector mSingleTapDetector;
     private View mTouchpad;
     private boolean mIsMouseDown = false;
+    private boolean trackingTouch;
     private float mStartX, mStartY;
     private final Scroller mScroller = new Scroller(FINGER_SCROLL_THRESHOLD);
 
@@ -32,6 +33,13 @@ public class InGUIEventProcessor extends TouchEventProcessor {
 
     @Override
     public boolean processTouchEvent(MotionEvent motionEvent) {
+        int action = motionEvent.getActionMasked();
+        if (action == MotionEvent.ACTION_CANCEL) {
+            cancelPendingActions();
+            return true;
+        }
+        if (action == MotionEvent.ACTION_DOWN) trackingTouch = true;
+        if (!trackingTouch) return true;
         boolean singleTap = mSingleTapDetector.onTouchEvent(motionEvent);
 
         switch (motionEvent.getActionMasked()) {
@@ -67,8 +75,8 @@ public class InGUIEventProcessor extends TouchEventProcessor {
                 } else mScroller.performScroll(mTracker.getMotionVector());
                 break;
 
-            case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP:
+                trackingTouch = false;
                 mScroller.resetScrollOvershoot();
                 mTracker.cancelTracking();
 
@@ -118,6 +126,10 @@ public class InGUIEventProcessor extends TouchEventProcessor {
 
     @Override
     public void cancelPendingActions() {
+        trackingTouch = false;
+        mTracker.cancelTracking();
+        mSingleTapDetector.resetTapDetectionState();
+        resetGesture();
         mScroller.resetScrollOvershoot();
         if(mIsMouseDown) disableMouse();
     }

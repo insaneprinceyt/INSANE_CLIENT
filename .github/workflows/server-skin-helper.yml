@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
       - name: Test command handling and connection lifetime
         run: |
           javac -d "$RUNNER_TEMP" server-skin-helper/shared/io/insaneclient/serverskin/JoinSkinCommand.java scripts/tests/JoinSkinCommandTest.java

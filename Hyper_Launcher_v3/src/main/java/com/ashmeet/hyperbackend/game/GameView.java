@@ -108,6 +108,15 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
     }
 
 
+    void releaseInput() {
+        Platform.removeGrabListener(this);
+        if (mPointerCapture != null) {
+            mPointerCapture.detach();
+            mPointerCapture = null;
+        }
+        mCurrentTouchProcessor.cancelPendingActions();
+    }
+
     public void start(boolean isAlreadyRunning) {
         if (HyperUtils.isAndroid8OrHigher()) setUpPointerCapture();
         mInGUIProcessor.setAbstractTouchpad(mCursorView);
@@ -130,7 +139,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
             if(toolType == MotionEvent.TOOL_TYPE_MOUSE) {
                 if(HyperUtils.isAndroid8OrHigher() &&
                         mPointerCapture != null) {
-                    mPointerCapture.handleAutomaticCapture();
+                    mPointerCapture.onPointerInput(e.getDevice());
                     return true;
                 }
             }else if(toolType != MotionEvent.TOOL_TYPE_STYLUS) continue;
@@ -144,6 +153,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
             return true;
         }
         if (mIngameProcessor == null || mInGUIProcessor == null) return true;
+        onGrabState(Platform.isGrabbing());
         boolean ret = mCurrentTouchProcessor.processTouchEvent(e);
 
         if(LauncherPreferences.PREF_KEYBOARD_AUTOPANNING && GameActivity.mImeHeight > 0){
@@ -190,7 +200,10 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
 
 
 
-        updateGrabState(Platform.isGrabbing());
+        if (event.getToolType(mouseCursorIndex) == MotionEvent.TOOL_TYPE_MOUSE && mPointerCapture != null) {
+            mPointerCapture.onPointerInput(event.getDevice());
+        }
+        onGrabState(Platform.isGrabbing());
 
         switch(event.getActionMasked()) {
             case MotionEvent.ACTION_HOVER_MOVE:
@@ -350,9 +363,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         return isGrabbing ? mIngameProcessor : mInGUIProcessor;
     }
 
-    private void updateGrabState(boolean isGrabbing) {
 
-    }
 
     @Override
     public void onSurfaceAvailable(Surface surface) {

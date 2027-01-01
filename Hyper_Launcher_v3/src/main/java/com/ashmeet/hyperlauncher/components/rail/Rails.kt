@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Keyboard
@@ -184,6 +185,13 @@ fun SideNavigationRail(
                     onClick = { onAction(4) },
                     icon = { Icon(imageVector = Icons.Rounded.Build, contentDescription = null) },
                     label = { Text(translatedText(stringResource(R.string.mcl_option_customcontrol))) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                NavigationRailItem(
+                    selected = false,
+                    onClick = { onAction(5) },
+                    icon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+                    label = { Text(translatedText(stringResource(R.string.copy_server_skin_command))) }
                 )
             }
         }

@@ -103,7 +103,7 @@ class ServerSkinActivity : ComponentActivity() {
             setPadding(padding, padding / 2, padding, 0)
         }
         panel.addView(TextView(this).apply {
-            text = "Choose a public Java skin by username for ${account.username}, or paste a SkinsRestorer upload command. On Fabric 1.21.11 and 26.1.1, servers with the matching skin command can show it to everyone."
+            text = "Choose a public Java skin by username for ${account.username}, or paste a SkinsRestorer upload command. On compatible Fabric versions, the command runs when a multiplayer server offers it. On any version with chat, open the in-game launcher menu and choose Copy skin command to paste it into server chat."
         })
         panel.addView(commandInput)
         val head = ImageView(this).apply { visibility = android.view.View.GONE }
@@ -113,6 +113,15 @@ class ServerSkinActivity : ComponentActivity() {
         panel.addView(status)
         val saveImage = Button(this).apply { text = "Save selected skin as PNG" }
         val uploader = Button(this).apply { text = "Open SkinsRestorer uploader" }
+        panel.addView(Button(this).apply {
+            setText(net.ashmeet.hyperlauncher.R.string.copy_server_skin_command)
+            isEnabled = saved != null
+            setOnClickListener {
+                if (ServerSkinSettings.copyCommand(this@ServerSkinActivity, account)) {
+                    message(getString(net.ashmeet.hyperlauncher.R.string.server_skin_command_copied))
+                }
+            }
+        })
         panel.addView(saveImage)
         panel.addView(uploader)
         val dialog = AlertDialog.Builder(this)

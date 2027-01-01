@@ -1,31 +1,31 @@
 package io.insaneclient.serverskin.mixin;
 
-import com.mojang.brigadier.tree.CommandNode;
-import io.insaneclient.serverskin.JoinSkinCommand;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
+import io.insaneclient.serverskin.ServerSkinConnection;
+import io.insaneclient.serverskin.SkinCommandReceiver;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientPacketListener.class)
-abstract class ServerCommandsMixin {
-    @Unique private final JoinSkinCommand insaneclient_skin = new JoinSkinCommand();
+@Pseudo
+@Mixin(targets = {"net.minecraft.class_634", "net.minecraft.client.multiplayer.ClientPacketListener"}, remap = false)
+abstract class ServerCommandsMixin implements SkinCommandReceiver {
+    @Unique private ServerSkinConnection insaneclient_skin;
 
-    @Inject(method = "handleCommands", at = @At("RETURN"))
-    private void insaneclient_applySkin(ClientboundCommandsPacket packet, CallbackInfo callback) {
-        Minecraft client = Minecraft.getInstance();
-        ClientPacketListener connection = (ClientPacketListener) (Object) this;
-        if (client.getConnection() != connection || client.getCurrentServer() == null || client.hasSingleplayerServer()) return;
+    @Inject(method = {
+            "method_11145(Lnet/minecraft/class_2641;)V",
+            "handleCommands(Lnet/minecraft/network/protocol/game/ClientboundCommandsPacket;)V",
+            "handleLogin(Lnet/minecraft/network/protocol/game/ClientboundLoginPacket;)V"
+    }, at = @At("RETURN"), require = 0, remap = false)
+    private void insaneclient_applySkin(CallbackInfo callback) {
+        insaneclient_checkSkinCommand();
+    }
 
-        CommandNode<?> skin = connection.getCommands().getRoot().getChild("skin");
-        String configured = System.getProperty(JoinSkinCommand.PROPERTY);
-        if (configured == null) configured = JoinSkinCommand.fromPreset(System.getProperty("insaneclient.serverSkinPreset"));
-        String command = insaneclient_skin.onCommands(configured,
-                skin != null && skin.getChild("url") != null, skin != null && skin.getChild("set") != null);
-        if (command != null) connection.sendCommand(command);
+    @Override
+    public void insaneclient_checkSkinCommand() {
+        if (insaneclient_skin == null) insaneclient_skin = new ServerSkinConnection();
+        insaneclient_skin.apply(this);
     }
 }

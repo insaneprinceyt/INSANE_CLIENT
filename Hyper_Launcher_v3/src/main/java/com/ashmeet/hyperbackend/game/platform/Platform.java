@@ -48,7 +48,7 @@ public class Platform {
     public static double cursorY;
     private static final List<PlatformGrabListener> grabListeners = new ArrayList<>();
     private static PlatformCursorImplementor mCursorImplementor = null;
-    private static boolean isGrabbing = false;
+    private static volatile boolean isGrabbing = false;
     private static Surface mPendingSurface;
     private static PlatformGamepad mPlatformGamepad = null;
     private static PlatformCursor mPlatformCursor = null;
@@ -101,7 +101,8 @@ public class Platform {
         boolean wasGrabbing = isGrabbing;
         isGrabbing = grabbing;
         HyperUtils.runOnUiThread(() -> {
-            if (RESET_CURSOR_UNGRAB && wasGrabbing && !isGrabbing) resetCursorPosition();
+            if (grabbing != isGrabbing) return;
+            if (RESET_CURSOR_UNGRAB && wasGrabbing && !grabbing) resetCursorPosition();
             if (mCursorImplementor != null) mCursorImplementor.onGrabState(grabbing);
             for (PlatformGrabListener listener : grabListeners) {
                 listener.onGrabState(grabbing);
@@ -191,6 +192,10 @@ public class Platform {
         grabListeners.add(pgl);
     }
 
+
+    public static void removeGrabListener(PlatformGrabListener listener) {
+        grabListeners.remove(listener);
+    }
 
     public static void updateSurface(Surface surface) {
         mPendingSurface = surface;

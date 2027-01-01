@@ -1,34 +1,30 @@
-plugins {
-    id "net.fabricmc.fabric-loom-remap" version "1.16.3" apply false
-    id "net.fabricmc.fabric-loom" version "1.16.3" apply false
+plugins { id 'java' }
+
+group = 'io.insaneclient'
+version = '1.2.0'
+base.archivesName.set('insane-server-skin')
+
+repositories {
+    maven { url = uri('https://maven.fabricmc.net/') }
+    maven { url = uri('https://libraries.minecraft.net/') }
+    mavenCentral()
 }
 
-subprojects {
-    def obfuscated = project.name == "legacy"
-    def gameVersion = obfuscated ? "1.21.11" : "26.1.1"
-    apply plugin: obfuscated ? "net.fabricmc.fabric-loom-remap" : "net.fabricmc.fabric-loom"
-    group = "io.insaneclient"
-    version = "1.1.1"
-    base.archivesName.set("insane-server-skin-" + gameVersion)
-    sourceSets.main.java.srcDirs = [rootProject.file("src/main/java"), rootProject.file("shared")]
-    sourceSets.main.resources.srcDirs = [rootProject.file("src/main/resources")]
-    dependencies {
-        minecraft "com.mojang:minecraft:" + gameVersion
-        if (obfuscated) {
-            mappings loom.officialMojangMappings()
-            modImplementation "net.fabricmc:fabric-loader:0.19.2"
-        } else {
-            implementation "net.fabricmc:fabric-loader:0.19.2"
-        }
-    }
-    tasks.withType(JavaCompile).configureEach { options.release = obfuscated ? 21 : 25 }
-    tasks.withType(AbstractArchiveTask).configureEach {
-        preserveFileTimestamps = false
-        reproducibleFileOrder = true
-    }
-    processResources {
-        inputs.property "gameVersion", gameVersion
-        inputs.property "helperVersion", project.version
-        filesMatching("fabric.mod.json") { expand(gameVersion: gameVersion, version: project.version) }
-    }
+dependencies {
+    compileOnly('net.fabricmc:sponge-mixin:0.17.2+mixin.0.8.7') { transitive = false }
+    compileOnly 'com.mojang:brigadier:1.0.18'
+}
+
+sourceSets.main.java.srcDir('shared')
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.compilerArgs += '-proc:none'
+}
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+processResources {
+    inputs.property 'helperVersion', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
 }

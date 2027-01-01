@@ -1,12 +1,13 @@
 package com.ashmeet.hyperlauncher.skin
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
 import com.ashmeet.hyperbackend.lifecycle.ContextExecutor
 import com.ashmeet.hyperbackend.authenticator.AuthType
 import com.ashmeet.hyperbackend.authenticator.accounts.Account
-import com.ashmeet.hyperlauncher.utils.HyperUtils
 import io.insaneclient.serverskin.JoinSkinCommand
 import java.io.File
 import java.io.IOException
@@ -42,6 +43,14 @@ object ServerSkinSettings {
     }
 
     fun read(context: Context, account: Account): String? = selection(context, account)?.command
+
+    @JvmStatic
+    fun copyCommand(context: Context, account: Account?): Boolean {
+        val command = account?.let { read(context, it) } ?: return false
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+        clipboard.setPrimaryClip(ClipData.newPlainText("Minecraft skin command", "/$command"))
+        return true
+    }
 
     fun skin(account: Account?): File? {
         if (account?.authType != AuthType.LOCAL || account.mSaveLocation == null) return null
@@ -96,20 +105,17 @@ object ServerSkinSettings {
         }
     }
 
-    fun addLaunchArgs(context: Context, account: Account, mainClass: String?, versionId: String, args: MutableList<String>) {
+    fun addLaunchArgs(context: Context, account: Account, mainClass: String?, args: MutableList<String>) {
         if (mainClass != "net.fabricmc.loader.impl.launch.knot.KnotClient" &&
             mainClass != "net.fabricmc.loader.launch.knot.KnotClient") return
         val command = read(context, account) ?: return
         try {
-            val version = HyperUtils.getVersionInfo(versionId, true)
-            val game = version.inheritsFrom ?: version.id
-            if (game != "1.21.11" && game != "26.1.1") return
             val directory = File(context.codeCacheDir, "server-skin")
             Files.createDirectories(directory.toPath())
-            val jar = File(directory, "helper-$game.jar")
+            val jar = File(directory, "server-skin.jar")
             val temp = File.createTempFile("helper-", ".tmp", directory)
             try {
-                context.assets.open("server-skin/$game.jar").use { input ->
+                context.assets.open("server-skin/universal.jar").use { input ->
                     temp.outputStream().use { output -> input.copyTo(output) }
                 }
                 Files.move(temp.toPath(), jar.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)

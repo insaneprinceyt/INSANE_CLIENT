@@ -1,11 +1,12 @@
 {
-  "required": true,
+  "required": false,
   "package": "io.insaneclient.serverskin.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_8",
   "client": [
-    "ServerCommandsMixin"
+    "ServerCommandsMixin",
+    "CommonCommandsMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

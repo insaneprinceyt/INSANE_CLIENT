@@ -85,6 +85,7 @@ import java.io.File;
 import java.io.IOException;
 import com.ashmeet.hyperlauncher.extra.ExtraConstants;
 import com.ashmeet.hyperlauncher.extra.ExtraCore;
+import com.ashmeet.hyperlauncher.skin.ServerSkinSettings;
 
 import java.lang.ref.WeakReference;
 import java.util.Objects;
@@ -324,8 +325,15 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                 case 2: dialogSendCustomKey(); break;
                 case 3: openQuickSettings(); break;
                 case 4: openCustomControls(); break;
+                case 5: copyServerSkinCommand(); break;
             }
         }
+    }
+
+    private void copyServerSkinCommand() {
+        int message = ServerSkinSettings.copyCommand(this, account)
+                ? R.string.server_skin_command_copied : R.string.server_skin_not_configured;
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     private void loadControls() {
@@ -421,9 +429,6 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         ContextExecutor.clearActivity();
         mGyroControl.disable();
 
-        if (Platform.isGrabbing()){
-            CallbackBridge.sendKeyPress(KeyEvent.KEYCODE_ESCAPE);
-        }
         if(mQuickSettingSideDialog != null) {
             mQuickSettingSideDialog.cancel();
         }
@@ -439,6 +444,10 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
     @Override
     protected void onStop() {
+        // Android can pause a still-visible game for a permission dialog or another window.
+        if (!isChangingConfigurations() && !isFinishing() && Platform.isGrabbing()) {
+            CallbackBridge.sendKeyPress(KeyEvent.KEYCODE_ESCAPE);
+        }
         PLATFORM.setVisible(false);
         super.onStop();
     }
@@ -449,6 +458,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             PLATFORM.setVisible(false);
         }
         if (launcherGLView != null) {
+            launcherGLView.releaseInput();
             launcherGLView.onSurfaceDestroyed();
         }
         ContextExecutor.clearActivity();

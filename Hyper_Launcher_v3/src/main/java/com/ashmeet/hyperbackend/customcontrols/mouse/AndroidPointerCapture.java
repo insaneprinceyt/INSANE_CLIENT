@@ -42,16 +42,18 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
         if(mTouchpadView.getVisibility() != View.VISIBLE) mTouchpadView.setVisibility(View.VISIBLE);
     }
 
-    public void handleAutomaticCapture() {
-        if(!mHostView.hasWindowFocus()) {
-            mHostView.requestFocus();
-        } else {
-            if (mHasMouse && !Platform.isGrabbing()) {
+    public void onPointerInput(InputDevice device) {
+        checkSameDevice(device);
+        handleAutomaticCapture();
+    }
 
-                mHostView.releasePointerCapture();
-            } else {
-                mHostView.requestPointerCapture();
-            }
+    private void handleAutomaticCapture() {
+        if (!mHostView.hasWindowFocus()) return;
+        boolean capture = mHasMouse && Platform.isGrabbing();
+        if (capture && !mHostView.hasPointerCapture()) {
+            mHostView.requestPointerCapture();
+        } else if (!capture && mHostView.hasPointerCapture()) {
+            mHostView.releasePointerCapture();
         }
     }
 
@@ -163,7 +165,7 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
 
     @Override
     public void onGrabState(boolean isGrabbing) {
-        HyperUtils.runOnUiThread(this::handleAutomaticCapture);
+        handleAutomaticCapture();
     }
 
     @Override
@@ -172,6 +174,8 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
     }
 
     public void detach() {
+        Platform.removeGrabListener(this);
+        if (mHostView.hasPointerCapture()) mHostView.releasePointerCapture();
         mHostView.setOnCapturedPointerListener(null);
         mHostView.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
     }

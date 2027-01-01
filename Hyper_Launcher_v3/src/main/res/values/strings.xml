@@ -587,4 +587,7 @@
     <string name="instance_shaders_tab">Shaders</string>
     <string name="instance_browser_back">Back</string>
     <string name="installer_data_packs">Data packs</string>
+    <string name="copy_server_skin_command">Copy skin command</string>
+    <string name="server_skin_not_configured">First save a skin under Accounts → Multiplayer skin on your local profile.</string>
+    <string name="server_skin_command_copied">Skin command copied. Paste it into server chat and send it.</string>
 </resources>

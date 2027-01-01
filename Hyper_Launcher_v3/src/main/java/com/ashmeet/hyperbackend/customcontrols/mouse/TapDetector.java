@@ -95,7 +95,7 @@ public class TapDetector {
     }
 
 
-   private void resetTapDetectionState(){
+   public void resetTapDetectionState(){
        mCurrentTapNumber = 0;
        mLastEventTime = 0;
        mLastX = 9999;
