@@ -16,12 +16,12 @@
     "path": "/download/insane-client-source.zip"
   },
   "red": {
-    "key": "releases/2.2.14/INSANE-CLIENT-2.2.14-red-android.apk",
-    "filename": "INSANE-CLIENT-2.2.14-red-android.apk",
+    "key": "releases/2.2.15/INSANE-CLIENT-2.2.15-red-android.apk",
+    "filename": "INSANE-CLIENT-2.2.15-red-android.apk",
     "size": 171652387,
-    "sha256": "ce974a2ace63c21186e52023ecf5f45cbc5dd7e244a16dd1d6fa64fb8d6535e1",
+    "sha256": "e3440ac50a5a06a2cfb5ecbd56cec5db60d9d13f4654750c5df553307c531756",
     "type": "application/vnd.android.package-archive",
     "path": "/download/insane-client-red.apk",
-    "github": "https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/android-red-v2.2.14/INSANE-CLIENT-2.2.14-red-android.apk"
+    "github": "https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/android-red-v2.2.15/INSANE-CLIENT-2.2.15-red-android.apk"
   }
 }
