@@ -7,7 +7,6 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const feedUrl = 'https://insane.insanehost.qzz.io/desktop-update.json';
 const releases = 'https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download/';
@@ -97,11 +96,7 @@ export async function installUpdate(file, version, { app, shell }) {
       if (await readKey('CFBundleIdentifier') !== 'io.insaneclient.launcher.desktop' || await readKey('CFBundleShortVersionString') !== version)
         throw new Error('Update app identity does not match.');
       await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', fresh]);
-      const script = fileURLToPath(new URL('./replace-app.jxa', import.meta.url));
-      // osascript cannot read inside an Electron asar archive.
-      const nativeScript = path.join(folder, 'replace-app.jxa');
-      await copyFile(script, nativeScript);
-      await run('/usr/bin/osascript', ['-l', 'JavaScript', nativeScript, bundle, fresh]);
+      await run(path.join(process.resourcesPath, 'bundled', 'replace-app'), [bundle, fresh]);
       app.relaunch({ args: [] });
     } finally { await rm(folder, { recursive: true, force: true }); }
   } else if (process.platform === 'win32') {

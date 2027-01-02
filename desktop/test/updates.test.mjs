@@ -58,6 +58,9 @@ test('macOS native bundle replacement keeps the installed path', { skip: process
   for (const [bundle, value] of [[old, 'before'], [fresh, 'after']]) {
     await mkdir(bundle); await writeFile(path.join(bundle, 'marker'), value);
   }
-  execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', fileURLToPath(new URL('../src/replace-app.jxa', import.meta.url)), old, fresh]);
+  const tool = path.join(dir, 'replace-app');
+  execFileSync('/usr/bin/clang', [fileURLToPath(new URL('../native/replace-app.c', import.meta.url)), '-o', tool]);
+  execFileSync(tool, [old, fresh]);
+  assert.equal(await readFile(path.join(fresh, 'marker'), 'utf8'), 'before');
   assert.equal(await readFile(path.join(old, 'marker'), 'utf8'), 'after');
 });

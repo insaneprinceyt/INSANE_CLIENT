@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { execFileSync } from 'node:child_process';
 
 const desktop = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repository = path.dirname(desktop);
@@ -42,6 +43,9 @@ icnsHeader.writeUInt32BE(8 + chunks.reduce((sum, chunk) => sum + chunk.length, 0
 await fs.writeFile(path.join(assets, 'icon.icns'), Buffer.concat([icnsHeader, ...chunks]));
 
 await fs.mkdir(resources, { recursive: true });
+if (process.platform === 'darwin') {
+  execFileSync('/usr/bin/clang', ['-O2', '-Wall', '-Werror', path.join(desktop, 'native/replace-app.c'), '-o', path.join(resources, 'replace-app')]);
+}
 const client = await fs.readFile(path.join(repository, 'Hyper_Launcher_v3/src/main/assets/client/insane-client-1.1.2.jar'));
 const provenance = JSON.parse(await fs.readFile(path.join(repository, 'third_party/pyes-client/UPSTREAM.json'), 'utf8'));
 if (client.length !== clientSize || createHash('sha256').update(client).digest('hex') !== clientHash ||
