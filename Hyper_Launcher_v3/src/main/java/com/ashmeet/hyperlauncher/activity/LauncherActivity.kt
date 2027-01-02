@@ -221,7 +221,6 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
         savedInstanceState?.remove("android:support:fragments")
         savedInstanceState?.remove("androidx:fragment:1")
         super.onCreate(savedInstanceState)
-        RedUpdates.check(this, false)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
@@ -334,6 +333,11 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
                 }
             }
         }
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        RedUpdates.onResume(this)
     }
 
     override fun onResume() {

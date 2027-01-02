@@ -1,69 +1,27 @@
 package com.ashmeet.hyperlauncher.screens.home
 
-import android.annotation.SuppressLint
 import android.content.SharedPreferences
-import android.content.res.Configuration
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,23 +30,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ashmeet.hyperbackend.authenticator.accounts.Accounts
 import com.ashmeet.hyperbackend.instances.DisplayInstance
-import com.ashmeet.hyperbackend.instances.InstanceIconProvider
 import com.ashmeet.hyperbackend.instances.Instances
-import com.ashmeet.hyperlauncher.components.button.MineButton
-import com.ashmeet.hyperlauncher.extra.ExtraConstants
-import com.ashmeet.hyperlauncher.extra.ExtraCore
-import com.ashmeet.hyperlauncher.extra.ExtraListener
-import com.ashmeet.hyperlauncher.screens.settings.layouts.CardPosition
-import com.ashmeet.hyperlauncher.screens.settings.layouts.SettingsCard
+import com.ashmeet.hyperlauncher.extra.*
 import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreferences
-import com.ashmeet.hyperlauncher.screens.settings.preferences.SettingsActionItem
 import com.ashmeet.hyperlauncher.theme.PojavTheme
 import com.ashmeet.hyperlauncher.utils.SkinUtils
-import com.ashmeet.hyperlauncher.utils.drawable.rememberDrawablePainter
 import com.ashmeet.hyperlauncher.utils.translation.translatedText
 import net.ashmeet.hyperlauncher.R
 
-@SuppressLint("LocalContextResourcesRead")
+private val nightPanel = Color(0xEC18151C)
+private val signalRed = Color(0xFFC62239)
+
 @Composable
 fun MainMenuFragmentCompose(
     onAboutClick: () -> Unit,
@@ -104,13 +56,12 @@ fun MainMenuFragmentCompose(
     onContentInstallerClick: () -> Unit = {},
     onInstanceDirectoryClick: () -> Unit = {},
     onRecordingsGalleryClick: () -> Unit = {},
+    onCheckUpdates: () -> Unit = {},
     onDataPacksClick: () -> Unit = {},
 ) {
-    val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     var launcherBgPath by remember { mutableStateOf(LauncherPreferences.PREF_LAUNCHER_BACKGROUND_PATH) }
     val hasBackground = launcherBgPath != null
-    val backgroundTransparency = if (hasBackground) 0.5f else 1f
     var hideActionButtons by remember { mutableStateOf(LauncherPreferences.PREF_HIDE_SIDEBAR) }
 
     var selectedInstance by remember {
@@ -170,138 +121,89 @@ fun MainMenuFragmentCompose(
 
     val skinHead by SkinUtils.rememberSkinHead2D(currentAccount)
 
-    val instanceIcon = remember(selectedInstance) {
-        if (!isPreview && selectedInstance != null) {
-            InstanceIconProvider.fetchIcon(context.resources, selectedInstance!!)
-        } else {
-            null
+    var toolsOpen by remember { mutableStateOf(false) }
+    val isRed = LocalContext.current.packageName == "com.insaneclient.launcher.red"
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportHeight = maxHeight
+        val compact = maxWidth < 450.dp
+        if (!hasBackground) {
+            Image(painterResource(R.drawable.relay_night), contentDescription = null,
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
-    }
-
-    val headInteractionSource = remember { MutableInteractionSource() }
-    val isHeadPressed by headInteractionSource.collectIsPressedAsState()
-    val headScale by animateFloatAsState(
-        targetValue = if (isHeadPressed) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "headScale"
-    )
-
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = if (hasBackground) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.1f),
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        tonalElevation = 3.dp
-    ) {
-        val configuration = LocalConfiguration.current
-        val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-
-        if (isPortrait) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            listOf(Color.Black.copy(alpha = 0.18f), Color.Transparent, Color.Black.copy(alpha = 0.70f)))))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                Modifier.fillMaxWidth().heightIn(min = viewportHeight).padding(if (compact) 12.dp else 18.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    ActionCardsContent(
-                        hideActionButtons = hideActionButtons,
-                        isPortrait = isPortrait,
-                        onDataPacksClick = onDataPacksClick,
-                        onAboutClick = onAboutClick,
-                        onSocialMediaClick = onSocialMediaClick,
-                        onCustomControlsClick = onCustomControlsClick,
-                        onContentInstallerClick = onContentInstallerClick,
-                        onInstanceDirectoryClick = onInstanceDirectoryClick,
-                        onRecordingsGalleryClick = onRecordingsGalleryClick,
-                        onInstallJarClick = onInstallJarClick,
-                        onShareLogsClick = onShareLogsClick,
-                        onOpenFilesClick = onOpenFilesClick
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(color = nightPanel, contentColor = Color.White, shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f, fill = false)) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Image(painterResource(R.drawable.insane_app_foreground), null, Modifier.size(34.dp))
+                            Text("INSANE CLIENT", fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                        }
+                    }
+                    Spacer(Modifier.weight(0.1f))
+                    Surface(onClick = onAccountManagerClick, color = nightPanel, contentColor = Color.White,
+                        shape = RoundedCornerShape(12.dp), modifier = Modifier.widthIn(max = if (compact) 145.dp else 210.dp)) {
+                        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            skinHead?.let { Image(it.asImageBitmap(), null, Modifier.size(26.dp), filterQuality = FilterQuality.None) }
+                            Text(currentAccount?.username ?: translatedText("Accounts"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    Box {
+                        Surface(onClick = { toolsOpen = true }, shape = RoundedCornerShape(12.dp), color = nightPanel) {
+                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.MoreVert, translatedText("Launcher tools"), tint = Color.White)
+                            }
+                        }
+                        DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
+                            val actions = listOf(
+                                "Instances" to onVersionSpinnerClick, "Add-ons" to onContentInstallerClick,
+                                "Data packs" to onDataPacksClick, "Edit profile" to { onEditProfileClick(selectedInstance) },
+                                "Files" to onOpenFilesClick, "Instance directory" to onInstanceDirectoryClick,
+                                "Install JAR" to onInstallJarClick, "Custom controls" to onCustomControlsClick,
+                                "Recordings" to onRecordingsGalleryClick, "Share logs" to onShareLogsClick,
+                                "Discord" to onSocialMediaClick, "About" to onAboutClick
+                            )
+                            if (isRed) DropdownMenuItem(text = { Text(translatedText("Check for updates")) },
+                                onClick = { toolsOpen = false; onCheckUpdates() })
+                            actions.forEach { (label, action) ->
+                                DropdownMenuItem(text = { Text(translatedText(label)) }, onClick = { toolsOpen = false; action() })
+                            }
+                        }
+                    }
                 }
-                SidebarCardContent(
-                    modifier = Modifier.fillMaxWidth(),
-                    hasBackground = hasBackground,
-                    backgroundTransparency = backgroundTransparency,
-                    headScale = headScale,
-                    headInteractionSource = headInteractionSource,
-                    currentAccount = currentAccount,
-                    skinHead = skinHead,
-                    instanceIcon = instanceIcon,
-                    selectedInstance = selectedInstance,
-                    onAccountManagerClick = onAccountManagerClick,
-                    onVersionSpinnerClick = onVersionSpinnerClick,
-                    onEditProfileClick = onEditProfileClick,
-                    onPlayClick = onPlayClick,
-                    showHead = false
-                )
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val rightSidebarWidth = 260.dp
+                Spacer(Modifier.height(22.dp))
+                Column(Modifier.widthIn(max = 352.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!hideActionButtons) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .weight(1f)
-                                .padding(end = 8.dp)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            ActionCardsContent(
-                                hideActionButtons = hideActionButtons,
-                                isPortrait = isPortrait,
-                                onDataPacksClick = onDataPacksClick,
-                                onAboutClick = onAboutClick,
-                                onSocialMediaClick = onSocialMediaClick,
-                                onCustomControlsClick = onCustomControlsClick,
-                                onContentInstallerClick = onContentInstallerClick,
-                                onInstanceDirectoryClick = onInstanceDirectoryClick,
-                                onRecordingsGalleryClick = onRecordingsGalleryClick,
-                                onInstallJarClick = onInstallJarClick,
-                                onShareLogsClick = onShareLogsClick,
-                                onOpenFilesClick = onOpenFilesClick
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NightShortcut("Add-ons", onContentInstallerClick)
+                            NightShortcut("Instances", onVersionSpinnerClick)
                         }
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
                     }
-
-                    SidebarCardContent(
-                        modifier = Modifier
-                            .width(rightSidebarWidth)
-                            .fillMaxHeight(),
-                        hasBackground = hasBackground,
-                        backgroundTransparency = backgroundTransparency,
-                        headScale = headScale,
-                        headInteractionSource = headInteractionSource,
-                        currentAccount = currentAccount,
-                        skinHead = skinHead,
-                        instanceIcon = instanceIcon,
-                        selectedInstance = selectedInstance,
-                        onAccountManagerClick = onAccountManagerClick,
-                        onVersionSpinnerClick = onVersionSpinnerClick,
-                        onEditProfileClick = onEditProfileClick,
-                        onPlayClick = onPlayClick
-                    )
+                    Surface(color = nightPanel, contentColor = Color.White, shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(onClick = onVersionSpinnerClick, color = Color.Transparent, contentColor = Color.White) {
+                                Column(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalArrangement = Arrangement.Center) {
+                                    Text(selectedInstance?.versionId ?: translatedText("JAVA EDITION"),
+                                        fontSize = 12.sp, color = Color(0xFFFFB6BD))
+                                    Text(selectedInstance?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.version_select_hint),
+                                        fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Button(onClick = if (selectedInstance == null) onVersionSpinnerClick else onPlayClick,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = signalRed, contentColor = Color.White)) {
+                                Icon(Icons.Rounded.PlayArrow, null)
+                                Text(translatedText(if (selectedInstance == null) "Choose instance" else "Play"),
+                                    fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -309,320 +211,11 @@ fun MainMenuFragmentCompose(
 }
 
 @Composable
-private fun ActionCardsContent(
-    onDataPacksClick: () -> Unit,
-    hideActionButtons: Boolean,
-    isPortrait: Boolean,
-    onAboutClick: () -> Unit,
-    onSocialMediaClick: () -> Unit,
-    onCustomControlsClick: () -> Unit,
-    onContentInstallerClick: () -> Unit,
-    onInstanceDirectoryClick: () -> Unit,
-    onRecordingsGalleryClick: () -> Unit,
-    onInstallJarClick: () -> Unit,
-    onShareLogsClick: () -> Unit,
-    onOpenFilesClick: () -> Unit
-) {
-    if (!hideActionButtons) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            ActionCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                title = translatedText("Data packs"),
-                icon = Icons.Rounded.Folder,
-                position = CardPosition.TOP,
-                onClick = onDataPacksClick
-            )
-            ActionCard(
-                modifier = Modifier.fillMaxWidth().height(60.dp),
-                title = translatedText("About"),
-                icon = Icons.Rounded.Info,
-                position = CardPosition.MIDDLE,
-                onClick = onAboutClick
-            )
-            ActionCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                title = translatedText(stringResource(id = R.string.mcl_button_social_media)),
-                icon = Icons.Rounded.Share,
-                position = CardPosition.MIDDLE,
-                onClick = onSocialMediaClick
-            )
-
-            ActionCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                title = translatedText(stringResource(id = R.string.mcl_option_customcontrol)),
-                icon = Icons.Rounded.Build,
-                position = CardPosition.MIDDLE,
-                onClick = onCustomControlsClick
-            )
-
-            if (isPortrait) {
-                ActionCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp),
-                    title = translatedText("Content Installer"),
-                    icon = Icons.Rounded.Download,
-                    position = CardPosition.MIDDLE,
-                    onClick = onContentInstallerClick
-                )
-                ActionCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp),
-                    title = translatedText("Instance Directory"),
-                    icon = Icons.Rounded.Folder,
-                    position = CardPosition.MIDDLE,
-                    onClick = onInstanceDirectoryClick
-                )
-                ActionCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp),
-                    title = translatedText("Recordings Gallery"),
-                    icon = Icons.Rounded.Videocam,
-                    position = CardPosition.MIDDLE,
-                    onClick = onRecordingsGalleryClick
-                )
-            }
-
-            ActionCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                title = translatedText(stringResource(id = R.string.main_install_jar_file)),
-                icon = Icons.Rounded.Add,
-                position = CardPosition.MIDDLE,
-                onClick = onInstallJarClick
-            )
-            ActionCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                title = translatedText(stringResource(id = R.string.main_share_logs)),
-                icon = Icons.AutoMirrored.Rounded.Send,
-                position = CardPosition.MIDDLE,
-                onClick = onShareLogsClick
-            )
-            ActionCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                title = translatedText(stringResource(id = R.string.mcl_button_open_directory)),
-                icon = Icons.Rounded.Search,
-                position = CardPosition.BOTTOM,
-                onClick = onOpenFilesClick
-            )
+private fun NightShortcut(label: String, action: () -> Unit) {
+    Surface(onClick = action, color = nightPanel, contentColor = Color.White, shape = RoundedCornerShape(10.dp)) {
+        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+            Text(translatedText(label), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
-    }
-}
-
-@Composable
-private fun SidebarCardContent(
-    modifier: Modifier = Modifier,
-    hasBackground: Boolean,
-    backgroundTransparency: Float,
-    headScale: Float,
-    headInteractionSource: MutableInteractionSource,
-    currentAccount: com.ashmeet.hyperbackend.authenticator.accounts.Account?,
-    skinHead: android.graphics.Bitmap?,
-    instanceIcon: android.graphics.drawable.Drawable?,
-    selectedInstance: DisplayInstance?,
-    onAccountManagerClick: () -> Unit,
-    onVersionSpinnerClick: () -> Unit,
-    onEditProfileClick: (DisplayInstance?) -> Unit,
-    onPlayClick: () -> Unit,
-    showHead: Boolean = true
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(32.dp),
-        color = if (hasBackground) MaterialTheme.colorScheme.surface.copy(alpha = backgroundTransparency)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-        tonalElevation = 0.dp,
-    ) {
-        Column(
-            modifier = (if (showHead) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            if (showHead) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .scale(headScale)
-                            .clickable(
-                                interactionSource = headInteractionSource,
-                                indication = null,
-                                onClick = onAccountManagerClick
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (currentAccount != null) {
-                            if (skinHead != null) {
-                                Image(
-                                    bitmap = skinHead.asImageBitmap(),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Fit,
-                                    filterQuality = FilterQuality.None
-                                )
-                            } else {
-                                LoadingIndicator(
-                                    modifier = Modifier.size(42.dp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-                                )
-                            }
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = translatedText("Add Account"),
-                                modifier = Modifier.size(32.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ) {
-                Row(
-                    modifier = Modifier
-                        .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClick = onVersionSpinnerClick)
-                            .padding(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (instanceIcon != null) {
-                                Image(
-                                    painter = rememberDrawablePainter(instanceIcon),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Home,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            val name = selectedInstance?.name
-                            val instanceDisplayName = if (selectedInstance == null) {
-                                translatedText(stringResource(id = R.string.no_instance))
-                            } else if (name.isNullOrBlank()) {
-                                translatedText("UNNAMED")
-                            } else {
-                                name
-                            }
-
-                            Text(
-                                text = instanceDisplayName,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = selectedInstance?.versionId ?: translatedText(stringResource(id = R.string.version_select_hint)),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 9.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { onEditProfileClick(selectedInstance) },
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = translatedText("Edit Profile"),
-                            modifier = Modifier.size(24.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                MineButton(
-                    text = translatedText("Launch"),
-                    onClick = onPlayClick,
-                    modifier = Modifier
-                        .weight(1f),
-                    height = 56.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ActionCard(
-    modifier: Modifier = Modifier,
-    title: String,
-    icon: ImageVector,
-    position: CardPosition = CardPosition.SINGLE,
-    onClick: () -> Unit
-) {
-    SettingsCard(
-        modifier = modifier,
-        position = position,
-        useSurface = true
-    ) {
-        SettingsActionItem(
-            title = title,
-            icon = icon,
-            onClick = onClick
-        )
     }
 }
 

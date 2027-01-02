@@ -21,6 +21,21 @@ object RedUpdates {
     private const val site = "https://insane.insanehost.qzz.io"
     private const val repo = "https://github.com/insaneprinceyt/INSANE_CLIENT/releases/download"
 
+    fun onResume(activity: FragmentActivity) {
+        if (activity.packageName != "com.insaneclient.launcher.red") return
+        val prefs = activity.getSharedPreferences("redUpdates", 0)
+        val pending = prefs.getString("permissionUpdate", null)
+        if (pending == null) {
+            check(activity, false)
+            return
+        }
+        prefs.edit().remove("permissionUpdate").apply()
+        if (!activity.packageManager.canRequestPackageInstalls()) return
+        val update = JSONObject(pending)
+        if (update.getInt("code") > BuildConfig.VERSION_CODE)
+            download(activity, update.getString("version"), update.getInt("code"), update.getString("digest"))
+    }
+
     fun check(activity: FragmentActivity, manual: Boolean) {
         if (activity.packageName != "com.insaneclient.launcher.red" || busy) return
         val prefs = activity.getSharedPreferences("redUpdates",0)
@@ -62,9 +77,16 @@ object RedUpdates {
         if (busy) return
         if (!a.packageManager.canRequestPackageInstalls()) {
             AlertDialog.Builder(a).setTitle("Android permission required")
-                .setMessage("Allow installs from this launcher, then tap Check for updates again.")
+                .setMessage("Allow installs from INSANE CLIENT, then return here to continue your update.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Settings") { _,_ ->
+                    val update = JSONObject().put("version", version).put("code", code).put("digest", digest)
+                    val prefs = a.getSharedPreferences("redUpdates", 0)
+                    prefs.edit().putString("permissionUpdate", update.toString()).apply()
                     runCatching { a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:"+a.packageName))) }
+                        .onFailure {
+                            prefs.edit().remove("permissionUpdate").apply()
+                            Toast.makeText(a, "Open Android Settings and allow installs from INSANE CLIENT.", Toast.LENGTH_LONG).show()
+                        }
                 }.show()
             return
         }
@@ -113,7 +135,7 @@ object RedUpdates {
                 a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             } catch (e: CancellationException) {throw e}
-            catch (_:Exception) {Toast.makeText(a,"Update failed. Keep Red installed and retry from the website.",Toast.LENGTH_LONG).show()}
+            catch (_:Exception) {Toast.makeText(a,"Update failed. Keep your launcher installed and tap Check for updates to retry.",Toast.LENGTH_LONG).show()}
             finally {temp.delete();progress.dismiss();busy=false}
         }
     }

@@ -39,6 +39,7 @@ class MainMenuFragment : Fragment() {
             setContent {
                 PojavTheme {
                     MainMenuFragmentCompose(
+                        onCheckUpdates = { com.ashmeet.hyperlauncher.activity.RedUpdates.check(requireActivity(), true) },
                         onDataPacksClick = {
                             val args = Bundle().apply { putString("type", ContentInstallerType.DATAPACKS.name) }
                             HyperUtils.swapFragment(requireActivity(), ContentInstallerFragment::class.java, ContentInstallerFragment.TAG, args)
