@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { StateStore, validateInstance } from '../src/store.mjs';
+import { DiscordActivity } from '../src/discord.mjs';
 
 // Execute the production action/lifecycle code, replacing only Electron and
 // service boundaries. No Electron display or network is needed for these races.
@@ -457,7 +458,7 @@ test('activation during credential loading waits for services and IPC before ope
   class StartupAccounts { ready() { return credentials.promise; } }
   vm.runInNewContext(source, {
     fs, path, createHash, fileURLToPath, pathToFileURL, process, URL, setTimeout, clearTimeout, app,
-    BrowserWindow: Window, StateStore: class {}, AccountService: StartupAccounts,
+    BrowserWindow: Window, StateStore: class {}, AccountService: StartupAccounts, DiscordActivity,
     usageReporter: () => () => {}, setInterval: () => ({unref() {}}), clearInterval() {},
     GameEngine: class {}, ContentService: class {}, safeStorage: {},
     Menu: { setApplicationMenu() {}, buildFromTemplate: value => value },
