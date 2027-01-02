@@ -17,7 +17,6 @@ import com.ashmeet.hyperlauncher.plugin.PluginLoader
 import com.ashmeet.hyperlauncher.migration.LegacyUpgrade
 import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreferences
 import com.ashmeet.hyperlauncher.utils.Architecture
-import com.ashmeet.hyperlauncher.utils.DiscordRpcManager
 import com.ashmeet.hyperlauncher.utils.LoggerProxy
 import com.ashmeet.hyperlauncher.utils.NativeLibraryLoader
 import com.ashmeet.hyperlauncher.utils.HyperUtils
@@ -87,9 +86,6 @@ class PojavApplication : Application() {
                 LegacyUpgrade.ensure(this)
                 AsyncAssetManager.unpackComponents(this)
                 AsyncAssetManager.unpackSingleFiles(this)
-                if (LauncherPreferences.PREF_ENABLE_RPC) {
-                    DiscordRpcManager.startRpc()
-                }
             } else {
 
 

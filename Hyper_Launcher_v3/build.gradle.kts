@@ -43,14 +43,6 @@ fun getHyperLauncherApiKey(): String {
     return ""
 }
 
-fun getDcKey(): String {
-    val key = System.getenv("DC_KEY")
-    if (key != null) return key
-    val prop = localProperties.getProperty("DC_KEY")
-    if (prop != null) return prop
-    return ""
-}
-
 configurations {
     create("instrumentedClasspath") {
         isCanBeConsumed = false
@@ -95,10 +87,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         multiDexEnabled = false
         resValue("string", "curseforge_api_key", getCFApiKey())
         resValue("string", "hyper_launcher_api_key", getHyperLauncherApiKey())
-        resValue("string", "dc_key", getDcKey())
-        buildConfigField("String", "DC_KEY", "\"${getDcKey()}\"")
         resValue("string", "group_id", "git.artdeell")
 
+        manifestPlaceholders["appAuthRedirectScheme"] = "discord-1584973896673787956"
         manifestPlaceholders["driver"] = "default"
 
         ndk {
@@ -410,9 +401,7 @@ dependencies {
     implementation("com.github.Mathias-Boulay:ExtendedView:1.0.0")
     implementation("com.github.Mathias-Boulay:android_gamepad_remapper:2.0.3")
     implementation("com.github.Mathias-Boulay:virtual-joystick-android:1.14")
-    implementation("com.github.dead8309:KizzyRPC:1.0.71") {
-        exclude(group = "com.google.code.gson", module = "gson")
-    }
+    implementation("net.openid:appauth:0.11.1")
 
     implementation("com.tencent:mmkv-kmp:2.4.3")
 

@@ -33,12 +33,12 @@ import com.ashmeet.hyperlauncher.screens.settings.layouts.SettingsScreenWrapper
 import com.ashmeet.hyperlauncher.screens.settings.preferences.SettingsActionItem
 import com.ashmeet.hyperlauncher.screens.settings.preferences.SettingsSwitchItem
 import com.ashmeet.hyperlauncher.screens.settings.preferences.SingleChoiceDialog
-import com.ashmeet.hyperlauncher.screens.settings.preferences.TextInputDialog
 import com.ashmeet.hyperlauncher.screens.settings.preferences.ApiKeyInputDialog
 import com.ashmeet.hyperlauncher.utils.OnlineServiceCredentials
 import com.ashmeet.hyperlauncher.utils.ServiceKeys
 import com.ashmeet.hyperbackend.modloaders.modpacks.api.CurseForgeService
-import com.ashmeet.hyperlauncher.utils.DiscordRpcManager
+import com.ashmeet.hyperlauncher.activity.DiscordLinkActivity
+import android.content.Intent
 import net.ashmeet.hyperlauncher.R
 import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreferences
 import com.ashmeet.hyperlauncher.utils.HyperUtils
@@ -60,15 +60,12 @@ fun MiscSettingsScreen(
     var downloadSource by remember { mutableStateOf(LauncherPreferences.PREF_DOWNLOAD_SOURCE) }
     var verifyManifest by remember { mutableStateOf(LauncherPreferences.PREF_VERIFY_MANIFEST) }
     var disableBlocklist by remember { mutableStateOf(LauncherPreferences.PREF_DISABLE_BLOCKLIST) }
-    var enableRpc by remember { mutableStateOf(LauncherPreferences.PREF_ENABLE_RPC) }
-    var discordToken by remember { mutableStateOf(LauncherPreferences.PREF_DISCORD_TOKEN ?: "") }
     var curseForgeKey by remember { mutableStateOf(ServiceKeys.normalize(LauncherPreferences.PREF_CURSEFORGE_API_KEY)) }
     var geminiKey by remember { mutableStateOf(ServiceKeys.normalize(LauncherPreferences.PREF_GEMINI_API_KEY)) }
     var showCurseForgeKeyDialog by remember { mutableStateOf(false) }
     var showGeminiKeyDialog by remember { mutableStateOf(false) }
 
     var showDownloadSourceDialog by remember { mutableStateOf(false) }
-    var showDiscordTokenDialog by remember { mutableStateOf(false) }
 
     if (showCurseForgeKeyDialog) {
         ApiKeyInputDialog(
@@ -118,22 +115,7 @@ fun MiscSettingsScreen(
         )
     }
 
-    if (showDiscordTokenDialog) {
-        TextInputDialog(
-            title = translatedText("Discord Token"),
-            initialValue = discordToken,
-            onConfirm = { newValue ->
-                discordToken = newValue.trim()
-                LauncherPreferences.prefs.edit { putString("discord_token", discordToken) }
-                LauncherPreferences.loadPreferences(context)
-                showDiscordTokenDialog = false
-                if (enableRpc) {
-                    DiscordRpcManager.startRpc()
-                }
-            },
-            onDismiss = { showDiscordTokenDialog = false }
-        )
-    }
+
 
     val clearCacheSuccessMessage = stringResource(R.string.preference_clear_cache_success)
 
@@ -223,35 +205,12 @@ fun MiscSettingsScreen(
                 )
             }
 
-            SettingsCard(position = CardPosition.MIDDLE, useSurface = true) {
-                SettingsSwitchItem(
-                    title = translatedText("Discord Rich Presence"),
-                    summary = translatedText("Show your Minecraft activity on Discord using KizzyRPC"),
-                    icon = Icons.Default.Share,
-                    checked = enableRpc,
-                    onCheckedChange = {
-                        enableRpc = it
-                        LauncherPreferences.prefs.edit { putBoolean("enable_discord_rpc", it) }
-                        LauncherPreferences.loadPreferences(context)
-                        if (it) {
-                            DiscordRpcManager.startRpc()
-                        } else {
-                            DiscordRpcManager.stopRpc()
-                        }
-                    }
-                )
-            }
-
             SettingsCard(position = CardPosition.BOTTOM, useSurface = true) {
                 SettingsActionItem(
-                    title = translatedText("Discord Token"),
-                    summary = if (discordToken.isNotBlank()) {
-                        if (discordToken.length > 8) "••••••••" + discordToken.takeLast(4) else "••••••••"
-                    } else {
-                        translatedText("Tap to set Discord account token for Rich Presence")
-                    },
-                    icon = Icons.Default.Key,
-                    onClick = { showDiscordTokenDialog = true }
+                    title = translatedText("Authorize with Discord"),
+                    summary = translatedText("Link or manage your Discord account"),
+                    icon = Icons.Default.Share,
+                    onClick = { context.startActivity(Intent(context, DiscordLinkActivity::class.java)) }
                 )
             }
         }

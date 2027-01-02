@@ -46,6 +46,8 @@
         android:networkSecurityConfig="@xml/netconfig"
         android:enableOnBackInvokedCallback="false"
         tools:ignore="UnusedAttribute,DiscouragedApi">
+        <activity android:name="com.ashmeet.hyperlauncher.activity.DiscordLinkActivity"
+            android:exported="false" android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|uiMode" />
         <activity android:name="com.ashmeet.hyperlauncher.activity.ServerSkinActivity" android:exported="false" />
         <activity android:name="com.ashmeet.hyperlauncher.activity.WardrobeActivity" android:exported="true">
             <intent-filter>

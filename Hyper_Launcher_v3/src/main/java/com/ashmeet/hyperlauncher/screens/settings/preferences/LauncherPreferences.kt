@@ -136,12 +136,6 @@ object LauncherPreferences {
     var PREF_DEADZONE_SCALE = 1f
 
     @JvmField
-    var PREF_ENABLE_RPC = false
-
-    @JvmField
-    var PREF_DISCORD_TOKEN: String? = null
-
-    @JvmField
     var PREF_BIG_CORE_AFFINITY = false
 
     @JvmField
@@ -391,8 +385,10 @@ object LauncherPreferences {
         PREF_CUSTOM_JAVA_ARGS = pref.getString("javaArgs", "")
         PREF_GEMINI_API_KEY = pref.getString("geminiApiKey", "")
         PREF_CURSEFORGE_API_KEY = pref.getString("curseForgeApiKey", "")
-        PREF_ENABLE_RPC = pref.getBoolean("enable_discord_rpc", false)
-        PREF_DISCORD_TOKEN = pref.getString("discord_token", "") ?: ""
+        // Drop credentials saved by older versions without loading their value.
+        if (pref.contains("discord_token") || pref.contains("enable_discord_rpc")) {
+            pref.edit().remove("discord_token").remove("enable_discord_rpc").apply()
+        }
         PREF_SUSTAINED_PERFORMANCE = pref.getBoolean("sustainedPerformance", isDevicePowerful)
         PREF_VIRTUAL_MOUSE_START = pref.getBoolean("mouse_start", false)
         PREF_USE_ALTERNATE_SURFACE = pref.getBoolean("alternate_surface", isDevicePowerful)

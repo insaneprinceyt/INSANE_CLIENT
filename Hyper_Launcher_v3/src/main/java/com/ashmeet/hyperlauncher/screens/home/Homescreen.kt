@@ -122,7 +122,8 @@ fun MainMenuFragmentCompose(
     val skinHead by SkinUtils.rememberSkinHead2D(currentAccount)
 
     var toolsOpen by remember { mutableStateOf(false) }
-    val isRed = LocalContext.current.packageName == "com.insaneclient.launcher.red"
+    val context = LocalContext.current
+    val isRed = context.packageName == "com.insaneclient.launcher.red"
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewportHeight = maxHeight
         val compact = maxWidth < 450.dp
@@ -167,7 +168,9 @@ fun MainMenuFragmentCompose(
                                 "Files" to onOpenFilesClick, "Instance directory" to onInstanceDirectoryClick,
                                 "Install JAR" to onInstallJarClick, "Custom controls" to onCustomControlsClick,
                                 "Recordings" to onRecordingsGalleryClick, "Share logs" to onShareLogsClick,
-                                "Discord" to onSocialMediaClick, "About" to onAboutClick
+                                "Authorize with Discord" to {
+                                    context.startActivity(android.content.Intent(context, com.ashmeet.hyperlauncher.activity.DiscordLinkActivity::class.java))
+                                }, "Discord server" to onSocialMediaClick, "About" to onAboutClick
                             )
                             if (isRed) DropdownMenuItem(text = { Text(translatedText("Check for updates")) },
                                 onClick = { toolsOpen = false; onCheckUpdates() })

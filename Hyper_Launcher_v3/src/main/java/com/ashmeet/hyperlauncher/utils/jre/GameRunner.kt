@@ -29,7 +29,6 @@ import com.ashmeet.hyperlauncher.screens.settings.preferences.LauncherPreference
 import com.ashmeet.hyperlauncher.skin.SkinManager
 import com.ashmeet.hyperlauncher.skin.ServerSkinSettings
 import com.ashmeet.hyperlauncher.utils.DateUtils
-import com.ashmeet.hyperlauncher.utils.DiscordRpcManager
 import com.ashmeet.hyperlauncher.utils.HyperUtils
 import net.ashmeet.hyperlauncher.R
 import java.io.File
@@ -206,11 +205,6 @@ object GameRunner {
         if (!isGl4esCompatible(versionInfo) && gameRenderer.currentRenderer is GLESRenderSpec.GL4ESRenderSpec) {
             switchRendererifSupported(ltwSupported, GameRenderer.LTW_RENDERER, gameRenderer, instance, activity, R.string.compat_version_not_supported)
         }
-
-        DiscordRpcManager.startRpc(
-            "Playing Minecraft ($versionId)",
-            if (instance.mInstanceRoot != null) instance.mInstanceRoot.name else "INSANE CLIENT"
-        )
 
         GameRenderer.releaseCache()
 
