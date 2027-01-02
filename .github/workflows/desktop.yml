@@ -200,7 +200,9 @@ jobs:
           cat > desktop-release-notes.md <<'NOTES'
           INSANE CLIENT desktop preview for Windows x64, Linux x64, and macOS Intel / Apple Silicon.
 
-          New in 1.3.0: the original red-and-white Night Outpost play screen, top navigation, and an in-launcher update action on Home and in Settings. The app checks the desktop release feed, verifies the download and hands off to the native installer or replaces the installed app. Windows and Debian may ask for installation confirmation. Start macOS from your installed copy in Applications. Launchers from before 1.3.0 need one installer update to gain this feature. The application ID and user-data directory are unchanged.
+          New in 1.3.1: authorize a Discord account in the browser and choose whether your Minecraft version appears in your Discord desktop activity. Activity is shared only with the linked account while its Discord desktop app is running.
+
+          Also included: the original red-and-white Night Outpost play screen, top navigation, and an in-launcher update action on Home and in Settings. The app checks the desktop release feed, verifies the download and hands off to the native installer or replaces the installed app. Windows and Debian may ask for installation confirmation. Start macOS from your installed copy in Applications. Launchers from before 1.3.0 need one installer update to gain this feature. The application ID and user-data directory are unchanged.
 
           Microsoft sign-in requires the publisher's registered public application client ID. It is disabled in builds without that configuration. Friends uses compatible World Host releases and requires Microsoft Minecraft ownership; the current 1.21.11 client preset has no compatible World Host build.
 

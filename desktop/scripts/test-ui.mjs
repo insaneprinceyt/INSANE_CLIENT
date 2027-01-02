@@ -103,6 +103,9 @@ try {
           case 'loginMicrosoft': return { userCode: 'TEST-CODE', verificationUri: 'https://microsoft.com/link', expiresIn: 900 };
           case 'cancelLogin': return;
           case 'checkLauncherUpdate': return 'Your launcher is up to date.';
+          case 'authorizeDiscord': state.discord = { id: '123456789012345678', name: 'Player', presence: false }; return;
+          case 'unlinkDiscord': delete state.discord; return;
+          case 'discordPresence': state.discord.presence = input.enabled; return;
           case 'openDiscord': return;
           case 'launch': if (window.__ui.failLaunch) { emit({ type: 'progress', message: 'Preparing Java', progress: null }); throw new Error('Java download failed. Check your connection.'); } state.runningInstanceId = input.id; emit({ type: 'game', running: true, instanceId: input.id }); return;
           case 'stopGame': state.runningInstanceId = null; emit({ type: 'game', running: false, instanceId: null, reason: 'stopped', exitCode: null, signal: 'SIGTERM' }); return;
@@ -327,6 +330,12 @@ try {
   await visible(page.getByText('No verified World Host build for this version.', { exact: true }));
   assert.equal(await page.getByRole('button', { name: 'Install World Host', exact: true }).count(), 0); checks++;
   await navigate('discord');
+  await page.getByRole('button', { name: 'Authorize with Discord', exact: true }).click();
+  await visible(page.getByText('Linked as Player', { exact: true }));
+  await page.getByRole('checkbox', { name: 'Show Minecraft activity on Discord' }).check();
+  await waitCalls('discordPresence', 1);
+  await page.getByRole('button', { name: 'Unlink from launcher', exact: true }).click();
+  await visible(page.getByRole('button', { name: 'Authorize with Discord', exact: true }));
   await page.getByRole('button', { name: 'Join our Discord', exact: true }).click();
   await waitCalls('openDiscord', 1); checks++;
 

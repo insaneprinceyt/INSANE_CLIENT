@@ -46,6 +46,10 @@ export class StateStore {
       if (value.schema !== 1 || !Array.isArray(value.instances) || value.instances.length > 500) throw new Error('Unsupported launcher settings format.');
       value.instances.forEach(validateInstance);
       if (new Set(value.instances.map(i => i.id)).size !== value.instances.length) throw new Error('Duplicate instance IDs in settings.');
+      const link = value.discord;
+      if (link && typeof link.id === 'string' && /^\d{15,22}$/.test(link.id) && typeof link.name === 'string' && link.name.length <= 80) {
+        this.data.discord = { id: link.id, name: link.name, presence: link.presence === true };
+      }
       this.data.instances = value.instances;
       this.data.selectedInstanceId = value.instances.some(i => i.id === value.selectedInstanceId) ? value.selectedInstanceId : value.instances[0]?.id ?? null;
       this.data.settings = this.validateSettings({ ...this.data.settings, ...value.settings });

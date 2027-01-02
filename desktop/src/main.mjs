@@ -1,4 +1,5 @@
 import './network.mjs';
+import { linkDiscord, DiscordActivity } from './discord.mjs';
 import { checkUpdate, downloadUpdate, installUpdate } from './updates.mjs';
 import { usageReporter } from './usage.mjs';
 import { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session as electronSession, Menu } from 'electron';
@@ -19,6 +20,7 @@ let window, store, accounts, engine, content, busy = false, child = null, runnin
 let activeSecrets = [];
 let lastProgress = 0;
 let initialized = false;
+let discordActivity, discordAuthorization;
 let reportUsage = () => {};
 const stopRequests = new WeakSet();
 const redact = value => {
@@ -57,7 +59,7 @@ function publicState() {
   return {
     app: { name: 'INSANE CLIENT', version: app.getVersion(), platform: process.platform, arch: process.arch, discord: DISCORD,
       microsoftConfigured: accountState.microsoftConfigured },
-    ...state, ...accountState, busy, runningInstanceId
+    ...state, ...accountState, busy, runningInstanceId, discordAuthorizing: Boolean(discordAuthorization)
   };
 }
 function bundleDirectory() { return app.isPackaged ? path.join(process.resourcesPath, 'bundled') : path.join(desktop, 'resources'); }
@@ -87,6 +89,7 @@ async function launch(id) {
       const ready = store.update(instance.id, { ...prepared, status: 'ready' });
       const processHandle = await engine.launch(ready, login, store.state().settings);
       child = processHandle; runningInstanceId = id;
+      void discordActivity?.play(store.data?.discord, instance.minecraft);
       let logPath;
       const writeLog = chunk => {
         const clean = redact(chunk);
@@ -102,7 +105,7 @@ async function launch(id) {
       let finished = false;
       const finish = (code = null, signal = null, error = null) => {
         if (finished) return; finished = true;
-        if (child === processHandle) { child = null; runningInstanceId = null; }
+        if (child === processHandle) { child = null; runningInstanceId = null; discordActivity?.stop(); }
         const reason = stopRequests.has(processHandle) ? 'stopped' : error ? 'error' : 'exited';
         stopRequests.delete(processHandle);
         const message = error ? redact(error.message).slice(0, 700) : undefined;
@@ -274,6 +277,29 @@ const actions = {
     } else directory = store.root;
     const failure = await shell.openPath(directory); if (failure) throw new Error('The folder could not be opened.');
   },
+  authorizeDiscord: async () => {
+    if (discordAuthorization) throw new Error('Discord authorization is already open.');
+    const controller = new AbortController();
+    discordAuthorization = controller;
+    emit({ type: 'state' });
+    try {
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]);
+      const profile = await linkDiscord(url => shell.openExternal(url), signal);
+      return store.mutate(() => { store.data.discord = profile; });
+    } finally { discordAuthorization = null; emit({ type: 'state' }); }
+  },
+  cancelDiscord: () => discordAuthorization?.abort(),
+  unlinkDiscord: () => {
+    discordAuthorization?.abort();
+    store.mutate(() => { delete store.data.discord; });
+    discordActivity.stop();
+  },
+  discordPresence: p => {
+    if (!store.data.discord || typeof p.enabled !== 'boolean') throw new Error('Link your Discord account first.');
+    store.mutate(() => { store.data.discord.presence = p.enabled; });
+    if (p.enabled && runningInstanceId) void discordActivity.play(store.data.discord, store.instance(runningInstanceId).minecraft);
+    else discordActivity.stop();
+  },
   openDiscord: () => shell.openExternal(DISCORD),
   openProject: p => {
     if (typeof p.projectId !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(p.projectId)) throw new Error('Invalid project.');
@@ -307,6 +333,8 @@ else {
     electronSession.defaultSession.setPermissionCheckHandler(() => false);
     const root = path.join(app.getPath('userData'), 'launcher');
     store = new StateStore(root);
+    discordActivity = new DiscordActivity();
+    app.once('will-quit', () => { discordAuthorization?.abort(); discordActivity.stop(); });
     reportUsage = usageReporter(root, () => store.data.settings.shareUsage === true,
       () => window && !window.isDestroyed() && window.isFocused());
     const usageTimer = setInterval(reportUsage, 60_000);

@@ -775,7 +775,22 @@ function renderSettings() {
 }
 
 function renderDiscord() {
-  main.replaceChildren(heading('Find your people.', 'There’s more to a great game than the game itself.', null, 'THE INSANE COMMUNITY'), element('section', { class: 'discord-panel' }, element('div', { class: 'discord-icon' }, icon('discord', 58)), element('h2', {}, 'The adventure continues.'), element('p', {}, 'Meet other players, share your builds, get help, and keep up with what’s next for INSANE CLIENT.'), button('Join our Discord', event => act('openDiscord', {}, event.currentTarget), { class: 'primary', icon: 'external' }), element('small', {}, 'Opens discord.gg/kuKFvZFka in your browser.')));
+  const link = state.discord;
+  const panel = element('section', { class: 'settings-panel' }, element('h2', {}, 'Discord account'));
+  if (link) {
+    const toggle = element('input', { type: 'checkbox', checked: link.presence,
+      'aria-label': 'Show Minecraft activity on Discord', onchange: e => act('discordPresence', { enabled: e.target.checked }, e.target) });
+    panel.append(element('p', {}, 'Linked as ' + link.name),
+      element('label', { class: 'setting-row' }, 'Show Minecraft activity on Discord', toggle),
+      element('p', { class: 'setting-description' }, 'Open the Discord desktop app with this account to show your Minecraft version while playing.'),
+      button('Unlink from launcher', e => act('unlinkDiscord', {}, e.currentTarget), { class: 'small' }));
+  } else {
+    panel.append(element('p', { class: 'setting-description' }, 'Approve access to your profile on Discord’s own sign-in screen.'),
+      state.discordAuthorizing ? button('Cancel authorization', e => act('cancelDiscord', {}, e.currentTarget))
+        : button('Authorize with Discord', e => act('authorizeDiscord', {}, e.currentTarget), { class: 'primary', icon: 'discord' }));
+  }
+  main.replaceChildren(heading('Discord'), panel,
+    element('div', { class: 'toolbar' }, button('Join our Discord', e => act('openDiscord', {}, e.currentTarget), { icon: 'external' })));
 }
 
 async function launchInstance(id, trigger) {
