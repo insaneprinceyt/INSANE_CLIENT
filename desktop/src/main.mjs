@@ -1,4 +1,5 @@
 import './network.mjs';
+import { checkUpdate, downloadUpdate, installUpdate } from './updates.mjs';
 import { usageReporter } from './usage.mjs';
 import { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, session as electronSession, Menu } from 'electron';
 import fs from 'node:fs';
@@ -139,6 +140,22 @@ const actions = {
   state: () => publicState(), appInfo: () => publicState().app,
   versions: () => engine.versions(),
   fabricLoaders: p => engine.fabricLoaders(p.version),
+  checkLauncherUpdate: () => work(async () => {
+    if (!app.isPackaged) throw new Error('Run your installed launcher to check for updates.');
+    if (child) throw new Error('Save and close Minecraft before updating the launcher.');
+    const update = await checkUpdate(app.getVersion());
+    if (!update) return 'Your launcher is up to date.';
+    if (!await confirmation('Update INSANE CLIENT to ' + update.version + '?',
+      'Download the verified update (' + Math.ceil(update.size / 1048576) + ' MiB) and install it here. Your instances stay in the same folder.', 'Update')) return 'Update postponed.';
+    const folder = path.join(app.getPath('userData'), 'updates');
+    await fs.promises.rm(folder, { recursive: true, force: true });
+    const file = await downloadUpdate(update, folder, progress => emit({ type: 'progress', message: 'Downloading launcher update', progress }));
+    try {
+      return await installUpdate(file, update.version, { app, shell });
+    } finally {
+      emit({ type: 'progress', message: 'Launcher update download complete', progress: 1 });
+    }
+  }),
   createInstance: async p => {
     assertIdle();
     const versions = await engine.versions();

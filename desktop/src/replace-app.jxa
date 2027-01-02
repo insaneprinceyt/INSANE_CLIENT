@@ -1,0 +1,9 @@
+// Run by macOS osascript after the launcher verifies the replacement bundle.
+ObjC.import('Foundation');
+function run(argv) {
+  const url = value => $.NSURL.fileURLWithPath(value);
+  const error = Ref();
+  const ok = $.NSFileManager.defaultManager.replaceItemAtURLWithItemAtURLBackupItemNameOptionsResultingItemURLError(
+    url(argv[0]), url(argv[1]), null, 0, null, error);
+  if (!ok) throw new Error(ObjC.unwrap(error[0].localizedDescription));
+}

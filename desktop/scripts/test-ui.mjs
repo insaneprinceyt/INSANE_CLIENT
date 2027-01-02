@@ -102,6 +102,7 @@ try {
           case 'friendsStatus': return { supported: false, installed: false, message: 'No verified World Host build for this version.' };
           case 'loginMicrosoft': return { userCode: 'TEST-CODE', verificationUri: 'https://microsoft.com/link', expiresIn: 900 };
           case 'cancelLogin': return;
+          case 'checkLauncherUpdate': return 'Your launcher is up to date.';
           case 'openDiscord': return;
           case 'launch': if (window.__ui.failLaunch) { emit({ type: 'progress', message: 'Preparing Java', progress: null }); throw new Error('Java download failed. Check your connection.'); } state.runningInstanceId = input.id; emit({ type: 'game', running: true, instanceId: input.id }); return;
           case 'stopGame': state.runningInstanceId = null; emit({ type: 'game', running: false, instanceId: null, reason: 'stopped', exitCode: null, signal: 'SIGTERM' }); return;
@@ -116,6 +117,9 @@ try {
   const waitCalls = (action, number) => page.waitForFunction(({ action, number }) => window.__ui.calls.filter(call => call.action === action).length === number, { action, number });
   await page.goto(`http://127.0.0.1:${server.address().port}/renderer/index.html`);
   await visible(page.getByRole('heading', { name: 'Launcher', exact: true }));
+  await page.getByRole('button', { name: 'Check for updates', exact: true }).click();
+  await visible(page.getByText('Your launcher is up to date.', { exact: true }));
+  assert.deepEqual((await lastCall('checkLauncherUpdate')).input, {}); checks++;
   assert.equal(await page.locator('.instance-row').count(), 0); checks++;
   // The bundled preset installs before an account exists and never launches Minecraft.
   await page.evaluate(() => { window.__ui.holdPreset = true; window.__ui.failPreset = true; });

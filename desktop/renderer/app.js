@@ -200,8 +200,10 @@ function renderHome() {
   const tools = element('section', { class: 'content-tools', 'aria-label': 'Content tools' },
     element('div', { class: 'panel-heading' }, element('h2', {}, 'Add-ons'), element('small', {}, selected ? `For ${selected.minecraft}` : 'Make it yours')),
     element('div', { class: 'tool-grid' }, [['mods', 'puzzle', 'Mods'], ['resourcepacks', 'image', 'Resource packs'], ['shaders', 'sun', 'Shaders'], ['friends', 'users', 'Friends']].map(([target, symbol, label]) => button(label, () => navigate(target), { class: 'tool-tile', icon: symbol }))));
-  main.replaceChildren(heading('Launcher', 'Your instances, ready for the next session.', button('New instance', createInstanceDialog, { icon: 'plus', disabled: busy() })),
-    element('div', { class: 'launcher-layout' }, element('div', { class: 'library-column' }, library, presetCard(), tools), launchPanel()));
+  const scene = element('section', { class: 'night-scene', 'aria-label': 'Launcher' },
+    element('div', { class: 'scene-header' }, element('h1', {}, 'Launcher'), updateButton()),
+    launchPanel());
+  main.replaceChildren(scene, element('div', { class: 'scene-library' }, library, presetCard(), tools));
 }
 
 function instanceRow(item, editable = false) {
@@ -724,6 +726,16 @@ function renderFriends() {
   load();
 }
 
+function updateButton() {
+  return button('Check for updates', async event => {
+    const trigger = event.currentTarget;
+    trigger.disabled = true;
+    try { toast(await request('checkLauncherUpdate')); }
+    catch (error) { toast(errorMessage(error), true); }
+    finally { if (trigger.isConnected) trigger.disabled = false; }
+  }, { icon: 'refresh', disabled: busy() || Boolean(state.runningInstanceId) });
+}
+
 function renderSettings() {
   main.replaceChildren(heading('Make yourself comfortable.', 'A few settings for a better launch.', null, 'LAUNCHER SETTINGS'));
   const form = element('form');
@@ -759,7 +771,7 @@ function renderSettings() {
     try { await request('saveSettings', { javaPath: java.value.trim(), memoryMb: Number(memory.value), showSnapshots: snapshots.checked, shareUsage: shareUsage.checked, theme: theme.value }); toast('Settings saved. You’re all set.'); await refresh(); }
     catch (error) { failures.replaceChildren(errorBox(error)); submit.disabled = false; }
   });
-  main.append(form, element('div', { class: 'section-heading' }, element('span', { class: 'section-label' }, 'FILES & TROUBLESHOOTING')), element('div', { class: 'toolbar' }, button('Open launcher folder', event => act('openFolder', {}, event.currentTarget), { icon: 'folder' }), button('Open logs', event => act('openFolder', { kind: 'logs' }, event.currentTarget), { icon: 'file' })));
+  main.append(form, element('section', { class: 'settings-panel' }, element('h2', {}, 'Launcher updates'), updateButton()), element('div', { class: 'section-heading' }, element('span', { class: 'section-label' }, 'FILES & TROUBLESHOOTING')), element('div', { class: 'toolbar' }, button('Open launcher folder', event => act('openFolder', {}, event.currentTarget), { icon: 'folder' }), button('Open logs', event => act('openFolder', { kind: 'logs' }, event.currentTarget), { icon: 'file' })));
 }
 
 function renderDiscord() {
